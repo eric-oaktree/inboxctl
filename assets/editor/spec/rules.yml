@@ -1,0 +1,46 @@
+# The rules dialect, as an editor sees it. `task syntax` renders this
+# through every template in assets/editor/templates.
+#
+# `actions` is checked against the scanner's own list in
+# `rust_actions` on every run, so a new action cannot reach the app
+# without reaching the editors too.
+name: rules
+title: rules file
+doc: docs/message-rules.md
+filetype: inboxctl-rules
+rust_actions: src/gui/widgets/rules_syntax.rs
+
+# Buffer names that carry this dialect. The first is the file inboxctl
+# keeps; the second lets a copy anywhere be opened as one.
+paths:
+  - '.*/inboxctl/rules'
+  - '.*\.inboxctl-rules'
+
+actions:
+  - file
+  - move
+  - archive
+  - tag
+  - mark
+  - flag
+  - unflag
+  - drop
+  - forward
+  - notify
+  - sound
+  - script
+  - dot
+  - count
+
+# `color:from`, `prefix:msg` — whether an action takes a target suffix.
+action_targets: false
+
+# Keywords that open a definition line rather than a rule.
+list_keywords:
+  - subjectlist
+
+# `${org}` placeholders in action arguments.
+placeholders: true
+
+# `#00b050` literals in action arguments.
+color_literals: false

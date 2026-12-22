@@ -1,0 +1,82 @@
+# The dark theme: the colors inboxctl drew with before themes existed.
+# Every value is `#rrggbb` or one of the color names the rule files take.
+
+[ui]
+window_bg = "#121418"
+pane_bg = "#1a1d23"
+header_bg = "#20242c"
+header_text = "#8d96a8"
+# The badge a title bar carries at its right end, a step behind the name.
+header_badge = "#7d8696"
+field_bg = "#20242c"
+text = "#d6dbe5"
+dim_text = "#7d8696"
+faint_text = "#5a6270"
+selected_bg = "#2d3a52"
+selected_text = "#eaeef6"
+link = "#6a92d4"
+cursor_bg = "#d6dbe5"
+cursor_text = "#121418"
+marked_bg = "#242b36"
+marked_accent = "#6a92d4"
+thread_guide = "#444c5c"
+splitter = "#2a2f39"
+scrollbar_thumb = "#3d4452"
+scrollbar_thumb_drag = "#586274"
+doc_heading = "#eaeef6"
+doc_strong = "#eaeef6"
+doc_emphasis = "#a6b1c6"
+doc_code = "#c9a574"
+doc_code_bg = "#20242c"
+doc_marker = "#6a92d4"
+doc_quote_bar = "#444c5c"
+doc_rule = "#2a2f39"
+
+# The message list draws on the same surface as every other pane here:
+# a dark theme has nothing to set the list apart from.
+[paper]
+bg = "#1a1d23"
+text = "#d6dbe5"
+dim_text = "#7d8696"
+selected_bg = "#2d3a52"
+selected_text = "#eaeef6"
+selected_dim_text = "#7d8696"
+marked_bg = "#242b36"
+marked_accent = "#6a92d4"
+thread_guide = "#444c5c"
+column_rule = "#2a2f39"
+
+# The names a rules file writes instead of a hex triple — `-> color red`,
+# `match:msg /\[\w+\]/ color blue`. These are the values those names carried
+# before themes existed.
+[palette]
+red = "#e06c75"
+green = "#98c379"
+yellow = "#e5c07b"
+orange = "#d19a66"
+blue = "#61afef"
+purple = "#c678dd"
+cyan = "#56b6c2"
+pink = "#e06c9f"
+white = "#ffffff"
+black = "#000000"
+gray = "#7d8696"
+
+# The rule and query language, as the Rules and Display Rules editors
+# highlight it.
+[syntax.rules]
+field = "#7aa2f7"
+string = "#9ece6a"
+regex = "#ff9e64"
+operator = "#e0af68"
+action = "#bb9af7"
+template = "#7dcfff"
+
+# TOML, as the Settings editor highlights it.
+[syntax.toml]
+key = "#7aa2f7"
+section = "#bb9af7"
+string = "#9ece6a"
+number = "#ff9e64"
+boolean = "#7dcfff"
+operator = "#e0af68"

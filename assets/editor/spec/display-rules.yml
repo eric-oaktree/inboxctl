@@ -1,0 +1,32 @@
+# The display-rules dialect. The condition side is the rule/query
+# language; only the actions differ, and they take a `:from`/`:msg`
+# target. See assets/editor/spec/rules.yml for what each key means.
+name: display-rules
+title: display-rules file
+doc: docs/display-rules.md
+filetype: inboxctl-display-rules
+rust_actions: src/gui/widgets/display_rules_syntax.rs
+
+paths:
+  - '.*/inboxctl/display-rules'
+  - '.*\.inboxctl-display-rules'
+
+actions:
+  - color
+  - background
+  - bg
+  - prefix
+  - suffix
+  - match
+  - align
+  - ralign
+  - show
+  - safe
+
+action_targets: true
+
+list_keywords: []
+
+placeholders: false
+
+color_literals: true

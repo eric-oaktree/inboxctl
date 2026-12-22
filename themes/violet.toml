@@ -1,0 +1,109 @@
+# The violet theme: a slate-blue ground with violet chrome. The hue is
+# carried by the bars: title bars, the selected row, the mark. The message
+# list's ink stays a neutral gray-blue, so a long thread is read on a quiet
+# surface instead of through a color.
+# Every value is `#rrggbb` or one of the color names the rule files take.
+
+[ui]
+# Three steps of the same near-black slate: the gutter the panes float
+# in, the panes themselves, and the bars across their tops.
+window_bg = "#101118"
+pane_bg = "#14151c"
+# The pane a message is read in is lifted one step off the list, so the
+# two are separate places and not one long dark field.
+body_bg = "#16171f"
+header_bg = "#1b1d28"
+# The chrome is where the violet lives. A pane's name takes it; the badge
+# beside the name does not, or the two would read as one label.
+header_text = "#b39cff"
+header_badge = "#6a7085"
+field_bg = "#1b1d28"
+text = "#b9bdcc"
+dim_text = "#797f94"
+faint_text = "#5c6178"
+# The selected row is the violet laid into the slate, not over it:
+# dark enough that the row still belongs to the pane, tinted enough that
+# the eye finds it without a border.
+selected_bg = "#2c2547"
+selected_text = "#f0eaff"
+link = "#9d80ff"
+cursor_bg = "#9d80ff"
+cursor_text = "#14151c"
+marked_bg = "#231e3a"
+marked_accent = "#9d80ff"
+thread_guide = "#3a3f52"
+splitter = "#2a2e3d"
+scrollbar_thumb = "#3a3f52"
+scrollbar_thumb_drag = "#6a7085"
+doc_heading = "#f2f3f8"
+doc_strong = "#f2f3f8"
+doc_emphasis = "#b39cff"
+# A keybind is amber. The help browser draws links in the violet the rest
+# of the chrome is in, and one weight of type has nothing but color to
+# tell a key from something to click, so the two sit on opposite sides of
+# the wheel.
+doc_code = "#e6b566"
+doc_code_bg = "#1b1d28"
+doc_marker = "#9d80ff"
+doc_quote_bar = "#3a3f52"
+doc_rule = "#2a2e3d"
+
+# The message list draws on the pane surface: the violet is in the bars
+# above and below it, and a slab of its own under the rows would take the
+# ground back off them.
+[paper]
+bg = "#14151c"
+text = "#b9bdcc"
+dim_text = "#797f94"
+selected_bg = "#2c2547"
+selected_text = "#f0eaff"
+# The date on the selected row keeps the row's violet cast and drops a
+# step of light: secondary, but no longer read against the pane.
+selected_dim_text = "#b3a9d6"
+marked_bg = "#231e3a"
+marked_accent = "#9d80ff"
+thread_guide = "#3a3f52"
+# The rules between the list's columns are the pane's own color: they are
+# still what the pointer grabs to resize a column, and nothing is drawn
+# down the rows to break the reading.
+column_rule = "#14151c"
+
+# The names a rules file writes instead of a hex triple, `-> color red`,
+# `match:msg /\[\w+\]/ color blue`. The ground is dark, so these are lit
+# mid-tones, not the deep ones a pale theme would take: a run
+# marked green and one marked red have to be told apart at a glance,
+# down a column of rows that are otherwise all the same gray.
+[palette]
+red = "#ff7a85"
+green = "#5fcf9e"
+yellow = "#e6b566"
+orange = "#f0955e"
+# Blue is what a repository or list tag in a subject is written in, and
+# it is the one name that has to sit beside the chrome's violet without
+# being taken for it: it stays on the cooler side of the wheel.
+blue = "#7f9cd6"
+purple = "#9d80ff"
+cyan = "#5fc9d4"
+pink = "#f07bb4"
+white = "#f2f3f8"
+black = "#000000"
+gray = "#797f94"
+
+# The rule and query language, as the Rules and Display Rules editors
+# highlight it.
+[syntax.rules]
+field = "#7f9cd6"
+string = "#5fcf9e"
+regex = "#f0955e"
+operator = "#e6b566"
+action = "#b39cff"
+template = "#5fc9d4"
+
+# TOML, as the Settings editor highlights it.
+[syntax.toml]
+key = "#7f9cd6"
+section = "#b39cff"
+string = "#5fcf9e"
+number = "#f0955e"
+boolean = "#5fc9d4"
+operator = "#e6b566"

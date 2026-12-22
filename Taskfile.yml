@@ -1,0 +1,588 @@
+# yaml-language-server: $schema=https://taskfile.dev/schema.json
+version: '3'
+
+silent: true
+set: [errexit, nounset, pipefail]
+
+# The knobs the tasks read, from `VAR=value` or the environment.
+env:
+  RELEASE_VERSION: '{{.RELEASE_VERSION}}'
+  BUNDLE_ID: '{{.BUNDLE_ID | default "com.inboxctl.inboxctl"}}'
+  # 1 takes the committed icon instead of rendering it: CI has no ImageMagick.
+  PREBUILT_ICON: '{{.PREBUILT_ICON}}'
+  # "-" is the ad-hoc identity: enough for the bundle to launch on the machine
+  # that built it.
+  IDENTITY: '{{.IDENTITY | default "-"}}'
+  INSTALL_DIR: '{{.INSTALL_DIR | default "/Applications"}}'
+  NOTARIZE: '{{.NOTARIZE | default "1"}}'
+  # A profile stored by `xcrun notarytool store-credentials`, not a key.
+  NOTARY_PROFILE: '{{.NOTARY_PROFILE | default "inboxctl"}}'
+  # The keychains holding the certificate and the profile, when they are not
+  # on the search list. CI imports both into throwaway keychains.
+  SIGNING_KEYCHAIN: '{{.SIGNING_KEYCHAIN}}'
+  NOTARY_KEYCHAIN: '{{.NOTARY_KEYCHAIN}}'
+
+# Root vars do not see `VAR=value` arguments, so only constants go here.
+vars:
+  APP: inboxctl
+  DIST: dist
+  APP_BUNDLE: '{{.DIST}}/{{.APP}}.app'
+  ARCHIVE: '{{.DIST}}/{{.APP}}.zip'
+  DMG: '{{.DIST}}/{{.APP}}.dmg'
+  # The same artwork the running application hands to NSApplication, so the
+  # icon under the Dock and the icon in Finder are one drawing.
+  ICON_SOURCE: assets/icon_raw.png
+  ICNS: '{{.DIST}}/{{.APP}}.icns'
+  PREBUILT_ICNS: 'assets/{{.APP}}.icns'
+  # The command-line tool ships beside the window in Contents/MacOS: an
+  # agent's MCP client starts `inboxctl.app/Contents/MacOS/inboxctl-cli mcp`.
+  TOOLS: [inboxctl-cli]
+  BINARIES:
+    ref: 'concat (list .APP) .TOOLS'
+  BIN_FLAGS: '{{range .BINARIES}} --bin {{.}}{{end}}'
+  # Has to be *Developer ID Application*: Gatekeeper and the notary service
+  # both reject an Apple Development certificate.
+  TEAM_ID: B4Y8DN3UTP
+  PROD_IDENTITY: 'Developer ID Application: PRZEMYSŁAW ALEXANDE KAMIŃSKI ({{.TEAM_ID}})'
+  # Prints the SHA-1 hash of the certificate named in $want, or nothing.
+  # `codesign` gets the hash because it decodes a name in the user's
+  # CFUserTextEncoding, not UTF-8, and then "Ł" matches no certificate.
+  SIGNER_LOOKUP: |-
+    if [ "$want" = - ]; then echo -; exit 0; fi
+    security find-identity -v -p codesigning ${SIGNING_KEYCHAIN:+"$SIGNING_KEYCHAIN"} 2>/dev/null \
+      | perl -CSA -MUnicode::Normalize -ne 'BEGIN { $w = NFC(shift @ARGV) }
+          if (/^\s*\d+\)\s+([0-9A-Fa-f]{40})\s+"(.*)"/ && (lc($1) eq lc($w) || index(NFC($2), $w) >= 0)) { print $1; exit }' "$want" \
+      || true
+
+tasks:
+  default:
+    cmds:
+      - task --list
+
+  run:
+    desc: Run inboxctl in release mode
+    cmds:
+      - cargo run --release --bin {{.APP}}
+
+  link:
+    desc: Build release binaries and symlink them into ~/.local/bin
+    cmds:
+      - cargo build --release
+      - mkdir -p ~/.local/bin
+      - for: { var: BINARIES }
+        cmd: ln -sf {{shellQuote .ROOT_DIR}}/target/release/{{.ITEM}} ~/.local/bin/{{.ITEM}}
+
+  version:
+    desc: Write RELEASE_VERSION into Cargo.toml and Cargo.lock (CI; a no-op without it)
+    status:
+      - test -z "$RELEASE_VERSION"
+    cmds:
+      - ruby dev/stamp_version.rb "$RELEASE_VERSION"
+
+  # * Icon
+
+  icon:
+    desc: Build dist/inboxctl.icns from assets/icon_raw.png
+    sources: ['{{.ICON_SOURCE}}']
+    generates: ['{{.ICNS}}', '{{.PREBUILT_ICNS}}']
+    preconditions:
+      - sh: command -v magick
+        msg: ImageMagick is required to build the icon (`brew install imagemagick`).
+    vars:
+      ICONSET: '{{.DIST}}/{{.APP}}.iconset'
+    cmds:
+      - echo "rendering {{.ICNS}}..."
+      - defer: rm -rf {{.ICONSET}}
+      - mkdir -p {{.ICONSET}}
+      - task: _iconset
+        vars: { ICONSET: '{{.ICONSET}}' }
+      - iconutil --convert icns --output {{.ICNS}} {{.ICONSET}}
+      # The committed copy a machine without ImageMagick builds from.
+      - cp {{.ICNS}} {{.PREBUILT_ICNS}}
+
+  # Draws the artwork at every size an .icns carries, each resampled from the
+  # full-resolution source: that keeps the 16pt icon crisp.
+  _iconset:
+    internal: true
+    requires:
+      vars: [ICONSET]
+    vars:
+      # How much of the square the artwork covers, from the source's own
+      # margin. The running application draws that PNG edge to edge, so any
+      # other scale makes the icon change size when inboxctl launches.
+      COVERAGE:
+        sh: >-
+          magick {{.ICON_SOURCE}} -trim -format '%w %h %W %H' info:
+          | awk '{ ink = $1 > $2 ? $1 : $2; page = $3 > $4 ? $3 : $4; printf "%.17g", ink / page }'
+    cmds:
+      - for:
+          matrix:
+            POINTS: [16, 32, 128, 256, 512]
+            SCALE: [1, 2]
+        cmd: |
+          pixels=$(({{.ITEM.POINTS}} * {{.ITEM.SCALE}}))
+          plate=$(awk -v pixels="$pixels" 'BEGIN { printf "%d", pixels * {{.COVERAGE}} + 0.5 }')
+          magick {{.ICON_SOURCE}} -trim +repage -filter Lanczos -resize "${plate}x${plate}" \
+            -background none -gravity center -extent "${pixels}x${pixels}" -strip -define png:exclude-chunk=all \
+            {{.ICONSET}}/icon_{{.ITEM.POINTS}}x{{.ITEM.POINTS}}{{if eq .ITEM.SCALE 2}}@2x{{end}}.png
+
+  _prebuilt-icon:
+    internal: true
+    preconditions:
+      - sh: test -f {{.PREBUILT_ICNS}}
+        msg: PREBUILT_ICON=1 but {{.PREBUILT_ICNS}} is missing
+    cmds:
+      - echo "using committed {{.PREBUILT_ICNS}}"
+      - mkdir -p {{.DIST}}
+      - cp {{.PREBUILT_ICNS}} {{.ICNS}}
+
+  # * The macOS bundle
+
+  bundle:
+    desc: Build dist/inboxctl.app in release mode (BUNDLE_ID=… IDENTITY=… to override)
+    cmds:
+      - task: _bundle
+        vars: { SIGN_ID: '{{.IDENTITY}}' }
+
+  build-prod:
+    desc: Build dist/inboxctl.app as it ships, ad-hoc signed; CI signs it in a later job (RELEASE_VERSION=…)
+    cmds:
+      - task: _bundle
+        vars: { SIGN_ID: '-' }
+
+  bundle-prod:
+    desc: Build, sign and notarize dist/inboxctl.app for distribution (RELEASE_VERSION=… in CI; NOTARIZE=0 to skip)
+    cmds:
+      # Before the release build, not between it and the signature.
+      - task: '{{if eq .NOTARIZE "0"}}_not-notarizing{{else}}_require-notary{{end}}'
+      - task: _bundle
+        vars: { SIGN_ID: '{{.PROD_IDENTITY}}', TIMESTAMP: 'true' }
+      - task: '{{if eq .NOTARIZE "0"}}_not-notarizing{{else}}notarize-prod{{end}}'
+
+  _not-notarizing:
+    internal: true
+    run: once
+    cmds:
+      - echo "NOTARIZE=0, signing without notarizing; Gatekeeper will refuse this copy"
+
+  # Builds the bundle and signs it with SIGN_ID.
+  _bundle:
+    internal: true
+    requires:
+      vars: [SIGN_ID]
+    preconditions:
+      - sh: test {{OS}} = darwin
+        msg: the app bundle can only be built on macOS
+    cmds:
+      # What can fail in a second goes before the release build.
+      - task: _require-identity
+        vars: { SIGN_ID: '{{.SIGN_ID}}' }
+      - task: '{{if eq .PREBUILT_ICON "1"}}_prebuilt-icon{{else}}icon{{end}}'
+      - task: version
+      - cargo build --release --locked{{.BIN_FLAGS}}
+      - task: _assemble
+      - task: _sign-bundle
+        vars: { SIGN_ID: '{{.SIGN_ID}}', TIMESTAMP: '{{.TIMESTAMP}}' }
+      - echo "built {{.APP_BUNDLE}}"
+
+  _assemble:
+    internal: true
+    vars:
+      CONTENTS: '{{.APP_BUNDLE}}/Contents'
+      # Read here, after `version` has stamped the manifest.
+      VERSION:
+        sh: awk -F'"' '/^version = "/ { print $2; exit }' Cargo.toml
+    cmds:
+      - echo "assembling {{.APP_BUNDLE}} {{.VERSION}}..."
+      # A file left over from a previous layout would be signed with the rest.
+      - rm -rf {{.APP_BUNDLE}}
+      - mkdir -p {{.CONTENTS}}/MacOS {{.CONTENTS}}/Resources
+      - cp packaging/apple/Info.plist {{.CONTENTS}}/Info.plist
+      - plutil -replace CFBundleIdentifier -string "$BUNDLE_ID" {{.CONTENTS}}/Info.plist
+      - for: [CFBundleShortVersionString, CFBundleVersion]
+        cmd: plutil -replace {{.ITEM}} -string {{.VERSION}} {{.CONTENTS}}/Info.plist
+      # Classic-era metadata that Finder still reads for the bundle's type.
+      - printf '%s' 'APPL????' > {{.CONTENTS}}/PkgInfo
+      - cp {{.ICNS}} {{.CONTENTS}}/Resources/{{.APP}}.icns
+      - for: { var: BINARIES }
+        cmd: install -m 755 target/release/{{.ITEM}} {{.CONTENTS}}/MacOS/{{.ITEM}}
+
+  # * Signing and notarization
+
+  sign-prod:
+    desc: Developer ID-sign an already-built dist/inboxctl.app (used by CI)
+    preconditions:
+      - sh: test -d {{.APP_BUNDLE}}
+        msg: '{{.APP_BUNDLE}} is missing, build or restore it first'
+    cmds:
+      - task: _sign-bundle
+        vars: { SIGN_ID: '{{.PROD_IDENTITY}}', TIMESTAMP: 'true' }
+
+  notarize-prod:
+    desc: Notarize, staple and archive an already-signed dist/inboxctl.app (used by CI)
+    preconditions:
+      - sh: test -d {{.APP_BUNDLE}}
+        msg: '{{.APP_BUNDLE}} is missing, sign or restore it first'
+    cmds:
+      - task: _require-notary
+      # The service takes one file; the ticket is stapled to the bundle, so
+      # the archive is rebuilt afterwards to be the thing that ships.
+      - task: _archive
+      - task: _notarize
+        vars: { FILE: '{{.ARCHIVE}}' }
+      - xcrun stapler staple {{.APP_BUNDLE}}
+      - codesign --verify --strict --deep --verbose=2 {{.APP_BUNDLE}}
+      - spctl --assess --type exec -vv {{.APP_BUNDLE}}
+      - task: _archive
+      - echo "notarized and stapled {{.ARCHIVE}}"
+
+  _require-identity:
+    internal: true
+    requires:
+      vars: [SIGN_ID]
+    vars:
+      SIGNER: { sh: 'want={{shellQuote .SIGN_ID}}; {{.SIGNER_LOOKUP}}' }
+    preconditions:
+      - sh: test -n "{{.SIGNER}}"
+        msg: |-
+          no codesigning identity in the keychain matching
+
+            {{.SIGN_ID}}
+
+          `security find-identity -v -p codesigning {{.SIGNING_KEYCHAIN}}` lists what is there.
+          A missing certificate comes from Xcode > Settings > Accounts > Manage
+          Certificates, and SIGNING_KEYCHAIN= names the keychain to look in instead
+          of the search list.
+
+  # Nested code is signed before the bundle that seals it: a tool left
+  # unsigned fails `--verify --deep` and notarization. `--timestamp` is a
+  # network round trip that makes a signature outlive its certificate, so only
+  # what ships asks for it.
+  _sign-bundle:
+    internal: true
+    requires:
+      vars: [SIGN_ID]
+    vars:
+      SIGNER: { sh: 'want={{shellQuote .SIGN_ID}}; {{.SIGNER_LOOKUP}}' }
+      SIGN: >-
+        codesign --force --timestamp{{if ne .TIMESTAMP "true"}}=none{{end}} --options runtime
+        {{if .SIGNING_KEYCHAIN}}--keychain {{shellQuote .SIGNING_KEYCHAIN}}{{end}} --sign {{.SIGNER}}
+    cmds:
+      - task: _require-identity
+        vars: { SIGN_ID: '{{.SIGN_ID}}' }
+      - echo "signing with "{{if eq .SIGN_ID "-"}}"an ad-hoc identity"{{else}}{{shellQuote .SIGN_ID}}{{end}}"..."
+      - for: { var: TOOLS }
+        cmd: '{{.SIGN}} {{.APP_BUNDLE}}/Contents/MacOS/{{.ITEM}}'
+      - '{{.SIGN}} {{.APP_BUNDLE}}'
+      - codesign --verify --strict --deep {{.APP_BUNDLE}}
+
+  # Asked of `notarytool`, not of the keychain, so the answer is the actual
+  # question: do these credentials work.
+  _require-notary:
+    internal: true
+    preconditions:
+      - sh: >-
+          xcrun notarytool history --keychain-profile "$NOTARY_PROFILE"
+          ${NOTARY_KEYCHAIN:+--keychain "$NOTARY_KEYCHAIN"} >/dev/null 2>&1
+        msg: |-
+          the notary service did not accept the credentials in the profile
+          "{{.NOTARY_PROFILE}}", they are missing, wrong, or the machine is offline.
+
+          Storing them is a one-off, with an App Store Connect API key
+          (Users and Access > Integrations):
+
+            xcrun notarytool store-credentials {{.NOTARY_PROFILE}} \
+              --key ~/path/AuthKey_XXXXXXXX.p8 --key-id XXXXXXXX --issuer <issuer-uuid>
+
+          or with an app-specific password from account.apple.com:
+
+            xcrun notarytool store-credentials {{.NOTARY_PROFILE}} \
+              --apple-id <your-apple-id> --team-id {{.TEAM_ID}}
+
+          NOTARY_PROFILE= names a different profile, NOTARY_KEYCHAIN= the keychain
+          it was stored in.
+
+  # Submits FILE and waits for a verdict. The exit status is not the verdict:
+  # `notarytool submit --wait` returns 0 for an Invalid submission, so the
+  # status is read out of the output. On failure the log names the file.
+  _notarize:
+    internal: true
+    requires:
+      vars: [FILE]
+    vars:
+      CREDENTIALS: >-
+        --keychain-profile {{shellQuote .NOTARY_PROFILE}}
+        {{if .NOTARY_KEYCHAIN}}--keychain {{shellQuote .NOTARY_KEYCHAIN}}{{end}}
+      TRANSCRIPT: { sh: mktemp -t inboxctl-notary }
+    cmds:
+      - defer: rm -f {{shellQuote .TRANSCRIPT}}
+      - echo "submitting {{.FILE}} to the notary service (this waits for a verdict)..."
+      - cmd: xcrun notarytool submit {{.FILE}} {{.CREDENTIALS}} --wait 2>&1 | tee {{shellQuote .TRANSCRIPT}}
+        ignore_error: true
+      - |
+        field() { awk -v key="$1:" '$1 == key { $1 = ""; sub(/^ /, ""); print }' {{shellQuote .TRANSCRIPT}}; }
+        verdict=$(field status | tail -n 1)
+        if [[ $verdict == Accepted ]]; then exit 0; fi
+        submission=$(field id | tail -n 1)
+        if [[ -n $submission ]]; then
+          echo "notary log for $submission:"
+          xcrun notarytool log "$submission" {{.CREDENTIALS}} || true
+        fi
+        echo "notarization did not succeed (status: ${verdict:-none reported})" >&2
+        exit 1
+
+  # `ditto` is the archiver the notary service documents. With extended
+  # attributes or resource forks the archive carries AppleDouble entries that
+  # plain `unzip` writes out as `._*` files, which break the resource seal.
+  _archive:
+    internal: true
+    cmds:
+      - rm -f {{.ARCHIVE}}
+      - ditto -c -k --keepParent --norsrc --noextattr --noacl {{.APP_BUNDLE}} {{.ARCHIVE}}
+
+  # * The disk image
+  #
+  # The zip is for machines; the disk image is for the person who downloads.
+
+  dmg:
+    desc: Build dist/inboxctl.dmg from the bundle in dist, unsigned
+    preconditions:
+      - sh: test -d {{.APP_BUNDLE}}
+        msg: '{{.APP_BUNDLE}} is missing, build it first'
+    vars:
+      # Drawn at twice the size for Retina displays; the 1x layer is derived.
+      BACKGROUND: assets/dmg-background@2x.png
+      SCRATCH: { sh: mktemp -d -t inboxctl-dmg }
+      STAGING: '{{.SCRATCH}}/{{.APP}}'
+    cmds:
+      - defer: rm -rf {{shellQuote .SCRATCH}}
+      - mkdir -p {{shellQuote .STAGING}}/.background
+      # `ditto`, not `cp -r`: it keeps the symlinks and extended attributes a
+      # signed bundle is made of.
+      - ditto {{.APP_BUNDLE}} {{shellQuote .STAGING}}/{{.APP}}.app
+      - ln -s /Applications {{shellQuote .STAGING}}/Applications
+      # One TIFF carries both drawings, tagged so Finder takes the 2x layer on
+      # a Retina display. The window is the size of the 1x layer, in points.
+      - |
+        size=$(sips -g pixelWidth -g pixelHeight {{.BACKGROUND}} \
+          | awk '$1 == "pixelWidth:" { w = $2 } $1 == "pixelHeight:" { h = $2 } END { print int(w / 2), int(h / 2) }')
+        read -r width height <<< "$size"
+        plain={{shellQuote .SCRATCH}}/background-1x.png
+        sips -z "$height" "$width" {{.BACKGROUND}} --out "$plain" >/dev/null
+        tiffutil -cathidpicheck "$plain" {{.BACKGROUND}} -out {{shellQuote .STAGING}}/.background/background.tiff >/dev/null 2>&1
+        ruby dev/dmg_window.rb {{shellQuote .STAGING}} "$width" "$height"
+        echo "  window ${width}×${height} pt over {{.BACKGROUND}}"
+      - echo "writing {{.DMG}}..."
+      - rm -f {{.DMG}}
+      - >-
+        hdiutil create -volname {{.APP}} -srcfolder {{shellQuote .STAGING}}
+        -fs HFS+ -format UDZO -imagekey zlib-level=9 -quiet {{.DMG}}
+      - echo "built {{.DMG}}"
+
+  dmg-prod:
+    desc: Build, sign, notarize and staple dist/inboxctl.dmg from the stapled dist/inboxctl.app (used by CI)
+    preconditions:
+      - sh: test -d {{.APP_BUNDLE}}
+        msg: '{{.APP_BUNDLE}} is missing, notarize or restore it first'
+    vars:
+      SIGNER: { sh: 'want={{shellQuote .PROD_IDENTITY}}; {{.SIGNER_LOOKUP}}' }
+    cmds:
+      - task: _require-notary
+      - task: _require-identity
+        vars: { SIGN_ID: '{{.PROD_IDENTITY}}' }
+      - task: dmg
+      - echo "signing {{.DMG}} with "{{shellQuote .PROD_IDENTITY}}"..."
+      - codesign --force --timestamp ${SIGNING_KEYCHAIN:+--keychain "$SIGNING_KEYCHAIN"} --sign {{.SIGNER}} {{.DMG}}
+      - codesign --verify --strict --verbose=2 {{.DMG}}
+      - task: _notarize
+        vars: { FILE: '{{.DMG}}' }
+      - xcrun stapler staple {{.DMG}}
+      # How Gatekeeper assesses a downloaded disk image; `--type exec` is the
+      # wrong question for a container.
+      - spctl --assess --type open --context context:primary-signature -vv {{.DMG}}
+      - echo "notarized and stapled {{.DMG}}"
+
+  # * Installing
+
+  install:
+    desc: Build the bundle and install it into INSTALL_DIR (default /Applications)
+    cmds:
+      - task: bundle
+      - task: _install
+      - task: _note-running
+
+  update-local:
+    desc: Build master, Developer ID-signed but not notarized, and install it into INSTALL_DIR
+    cmds:
+      - jj new master
+      - task: _bundle
+        vars: { SIGN_ID: '{{.PROD_IDENTITY}}' }
+      - task: _install
+      - task: _note-running
+
+  restart:
+    desc: Install the bundle, then stop the running inboxctl and launch the new one
+    cmds:
+      - task: bundle
+      - task: _install
+      - task: _stop-running
+      - echo "launching $INSTALL_DIR/{{.APP}}.app..."
+      # Without `-n` a copy the system still considers alive gets activated
+      # instead of the build just installed.
+      - open -n "$INSTALL_DIR/{{.APP}}.app"
+
+  # Never writes into the bundle that is installed: the new copy is staged
+  # alongside and exchanged with it, so a running instance keeps the bundle it
+  # was launched from and the path never goes missing.
+  _install:
+    internal: true
+    vars:
+      DESTINATION: '{{.INSTALL_DIR}}/{{.APP}}.app'
+      INCOMING: '{{.INSTALL_DIR}}/.{{.APP}}.app.incoming'
+      RETIRED: '{{.INSTALL_DIR}}/.{{.APP}}.app.retired'
+    preconditions:
+      - sh: test -d "$INSTALL_DIR" && test -w "$INSTALL_DIR"
+        msg: '{{.INSTALL_DIR}} is not a writable directory'
+      # Only a previous install of this same bundle is replaced.
+      - sh: '[[ -f {{shellQuote .DESTINATION}}/Contents/MacOS/{{.APP}} ]] || [[ ! -e {{shellQuote .DESTINATION}} ]]'
+        msg: '{{.DESTINATION}} exists but does not look like an {{.APP}} bundle; not touching it'
+    cmds:
+      - rm -rf {{shellQuote .INCOMING}}
+      - defer: rm -rf {{shellQuote .INCOMING}}
+      - cp -pR {{.APP_BUNDLE}} {{shellQuote .INCOMING}}
+      - |
+        if [[ ! -e {{shellQuote .DESTINATION}} ]]; then
+          mv {{shellQuote .INCOMING}} {{shellQuote .DESTINATION}}
+          exit 0
+        fi
+        echo "replacing {{.DESTINATION}}..."
+        status=0
+        ruby dev/swap_paths.rb {{shellQuote .INCOMING}} {{shellQuote .DESTINATION}} || status=$?
+        if [[ $status == 3 ]]; then
+          # Two renames: the same net effect, minus the atomicity.
+          rm -rf {{shellQuote .RETIRED}}
+          mv {{shellQuote .DESTINATION}} {{shellQuote .RETIRED}}
+          mv {{shellQuote .INCOMING}} {{shellQuote .DESTINATION}}
+          mv {{shellQuote .RETIRED}} {{shellQuote .INCOMING}}
+        elif [[ $status != 0 ]]; then
+          exit "$status"
+        fi
+      - echo "installed {{.DESTINATION}}"
+
+  _note-running:
+    internal: true
+    cmds:
+      - |
+        pids=$(pgrep -f "^$INSTALL_DIR/{{.APP}}.app/Contents/MacOS/{{.APP}}" || true)
+        test -z "$pids" ||
+          echo "  a copy is still running the previous build; restart it to pick this one up"
+
+  # Matched on the full executable path: the process name alone would also
+  # take out a `cargo run` build. inboxctl flushes its database on the way
+  # out, so it gets ten seconds to quit before it is killed.
+  _stop-running:
+    internal: true
+    cmds:
+      - |
+        running() { pgrep -f "^$INSTALL_DIR/{{.APP}}.app/Contents/MacOS/{{.APP}}" || true; }
+        pids=$(running)
+        if [[ -z $pids ]]; then exit 0; fi
+        echo "stopping" $pids
+        /bin/kill -TERM $pids || true
+        for _ in $(seq 100); do
+          pids=$(running)
+          if [[ -z $pids ]]; then exit 0; fi
+          sleep 0.1
+        done
+        echo " " $pids "did not exit in 10s; killing"
+        /bin/kill -KILL $pids || true
+
+  # * Generated files
+
+  syntax:generate:
+    desc: Render the editor syntax files from assets/editor/spec and .../templates
+    aliases: [syntax]
+    cmds:
+      - ruby dev/editor_syntax.rb generate
+
+  syntax:check:
+    desc: Check that the generated editor syntax files match their specs
+    cmds:
+      - ruby dev/editor_syntax.rb check
+
+  licenses:
+    desc: Regenerate the third-party notices shown in the About window
+    cmds:
+      - ruby dev/licenses.rb
+
+  # * Tests
+
+  test:editors:
+    desc: Run embedded-editor regressions on Proxima
+    vars:
+      HOST: runner@Proxima.local
+    cmds:
+      - rsync -a --exclude=target --exclude=.jj --exclude=.git --exclude='__*' ./ {{.HOST}}:inboxctl-editor-tests/
+      - >-
+        ssh {{.HOST}} 'export PATH=/Users/runner/.cargo/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin;
+        cd inboxctl-editor-tests && cargo test --lib editor_backend --
+        --include-ignored --skip live_typing_latency --test-threads=1'
+
+  # * The demo video
+  #
+  # Recording drives a real window and reads the screen, so it runs on a
+  # desktop session, never over ssh. See dev/demo/features/README.md.
+
+  demo:build:
+    desc: Build the binaries the demo takes drive
+    cmds:
+      # Inline: a task's `env:` would lose to RUSTFLAGS set in the shell.
+      - RUSTFLAGS='--cfg demo' cargo build --profile demo{{.BIN_FLAGS}}
+
+  demo:full:
+    desc: Record every chapter and cut them to assets/KetsaAdvantageSpots.mp3 (OUT, MUSIC, RESUME=1)
+    aliases: [demo]
+    vars:
+      OUT: '{{.OUT | default (printf "%s/demo" .DIST)}}'
+      STORE: '{{.DEMO_SOURCE | default (printf "%s/demo" .HOME)}}'
+      RESUME: '{{.RESUME | default "0"}}'
+    env:
+      DEMO_SOURCE: '{{.STORE}}'
+    preconditions:
+      - sh: test -f {{shellQuote .STORE}}/mail.db
+        msg: >-
+          no demo store at {{.STORE}}; build one with `OUT={{.STORE}} rake generate`
+          in ../inboxctl-generator, or point DEMO_SOURCE at another bundle
+    cmds:
+      - task: demo:build
+      # RESUME=1 replays the chapters already in OUT to restore the
+      # application state, then records the rest.
+      - >-
+        ruby dev/demo_features.rb all --out {{shellQuote .OUT}}
+        {{if .MUSIC}}--music {{shellQuote .MUSIC}}{{end}}
+        {{if ne .RESUME "0"}}--resume{{end}}
+      - echo {{shellQuote .OUT}}/compilation.mp4
+
+  # * GitHub setup
+  #
+  # OP_VAULT, OP_ITEM, GH_REPOSITORY and GH_ENVIRONMENT override the defaults
+  # in dev/ci_secrets.rb.
+
+  ci:setup:
+    desc: Point the release workflow at the self-hosted runners and create the production environment
+    env:
+      GH_REPOSITORY: '{{.GH_REPOSITORY}}'
+      GH_ENVIRONMENT: '{{.GH_ENVIRONMENT}}'
+    cmds:
+      - ruby dev/ci_secrets.rb setup
+
+  ci:secrets:
+    desc: Copy the signing and notarization secrets from 1Password into GitHub (DRY_RUN=1 to only check)
+    env:
+      GH_REPOSITORY: '{{.GH_REPOSITORY}}'
+      GH_ENVIRONMENT: '{{.GH_ENVIRONMENT}}'
+      OP_VAULT: '{{.OP_VAULT}}'
+      OP_ITEM: '{{.OP_ITEM}}'
+      DRY_RUN: '{{.DRY_RUN}}'
+    cmds:
+      - ruby dev/ci_secrets.rb secrets

@@ -1,0 +1,103 @@
+# cargo-deny configuration for inboxctl.
+#
+# Usage:
+#   cargo install cargo-deny --locked
+#   cargo deny check
+#
+# The license allow list encodes the license audit of the Cargo.lock
+# dependency tree: every crate must be permissively licensed. Copyleft
+# (AGPL/GPL/LGPL/SSPL) is not acceptable anywhere in the tree; a new
+# dependency under any license not listed below fails
+# `cargo deny check licenses`, so copyleft cannot sneak in unnoticed.
+# The single reviewed exception is option-ext (MPL-2.0), see below.
+
+[graph]
+# inboxctl targets macOS today; Linux and Windows are planned, so the full
+# cross-platform tree is license-checked up front (windows-sys, wasi, ...).
+targets = [
+    { triple = "aarch64-apple-darwin" },
+    { triple = "x86_64-unknown-linux-gnu" },
+    { triple = "x86_64-pc-windows-msvc" },
+]
+
+[advisories]
+# RustSec advisories deny vulnerabilities by default. Ignored advisories
+# require an explicit entry with a reason, e.g.:
+#   { id = "RUSTSEC-0000-0000", reason = "not affected: ..." }
+ignore = []
+
+[licenses]
+# SPDX identifiers covering every crate in Cargo.lock as of the audit:
+# - MIT / Apache-2.0: the Rust ecosystem default (serde, toml, rusqlite,
+#   imap, native-tls, chrono, ...)
+# - Apache-2.0 WITH LLVM-exception: wasi
+# - 0BSD: mailparse, quoted_printable
+# - Zlib / BSD-3-Clause / ISC / Unlicense / Unicode-3.0: assorted OR-arms
+#   and small leaves (libsqlite3-sys bundles, memchr, unicode-ident, ...)
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-3-Clause",
+    "BSD-2-Clause",
+    "0BSD",
+    "ISC",
+    "Zlib",
+    "Unlicense",
+    "Unicode-3.0",
+]
+# All current dependencies carry a machine-readable SPDX `license` field, so
+# this threshold only matters if a future crate ships bare LICENSE files.
+confidence-threshold = 0.93
+
+# Reviewed copyleft exception, scoped to the one crate — MPL-2.0 stays
+# rejected for any other dependency.
+exceptions = [
+    # option-ext (via dirs -> dirs-sys): MPL-2.0 is file-level copyleft; using
+    # the crate unmodified in a binary imposes no obligations on our code.
+    # Dropping the `dirs` dependency (only used for home_dir lookup) removes
+    # this exception if it ever becomes unacceptable.
+    { crate = "option-ext", allow = ["MPL-2.0"] },
+]
+
+[licenses.private]
+# The inboxctl crate is `publish = false` (an application, not a library), so
+# it is skipped here and only external dependencies are license-checked.
+ignore = true
+
+[bans]
+multiple-versions = "warn"
+highlight = "all"
+
+# ---------------------------------------------------------------------------
+# crates.io supply-chain incident, 2026-08-20
+#
+# Three legitimate crates had a malicious version published from a compromised
+# publish path; all three were pulled by crates.io the same morning. The
+# impostor crates below are denied at every version — none of them is
+# legitimate — so a typosquat cannot enter the tree unnoticed either.
+# Exact-pinned so a future fixed release on the same minor line still resolves.
+# Mirrors ~/.config/cargo-deny/deny.toml.
+# ---------------------------------------------------------------------------
+deny = [
+    # --- compromised versions of otherwise legitimate crates ---
+    { crate = "append-only-vec:=0.1.9", reason = "malicious release, crates.io incident 2026-08-20; use 0.1.8 or a later clean release" },
+    { crate = "arrayref:=0.3.10", reason = "malicious release, crates.io incident 2026-08-20; use 0.3.9 or a later clean release" },
+    { crate = "internment:=0.8.7", reason = "malicious release, crates.io incident 2026-08-20; use 0.8.6 or a later clean release" },
+
+    # --- impostor / typosquat crates: no legitimate version exists ---
+    { crate = "proc-macro1", reason = "typosquat of proc-macro2, crates.io incident 2026-08-20" },
+    { crate = "proc-macro-en", reason = "impostor crate, crates.io incident 2026-08-20" },
+    { crate = "aovine", reason = "impostor crate, crates.io incident 2026-08-20" },
+    { crate = "arone", reason = "impostor crate, crates.io incident 2026-08-20" },
+    { crate = "aronenao", reason = "impostor crate, crates.io incident 2026-08-20" },
+    { crate = "tinymember", reason = "impostor crate, crates.io incident 2026-08-20" },
+]
+
+[sources]
+# Only crates.io is an allowed source; git or other registry dependencies
+# fail until explicitly reviewed and listed here.
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []

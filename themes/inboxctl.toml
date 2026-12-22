@@ -1,0 +1,101 @@
+# The inboxctl theme: the dark theme's surfaces, turned off neutral gray
+# and onto the app icon's purple (#6009fd), with that purple lit for every
+# accent the blue used to carry — the link, the mark, the selected row.
+# Every value is `#rrggbb` or one of the color names the rule files take.
+
+[ui]
+# The same three steps dark has — frame, pane, title bar — but each one is
+# a dark purple rather than a gray with a drop of violet in it: the hue is
+# the icon's, held down to a field the mail can be read on.
+window_bg = "#120a24"
+pane_bg = "#1b1033"
+header_bg = "#2a1657"
+header_text = "#b3a3e0"
+# The badge a title bar carries at its right end: the Folders clock, the
+# message list saying it is threaded. It names a standing property of the
+# pane, not the pane itself, and drops a step of light to say so.
+header_badge = "#9c8ccc"
+field_bg = "#2a1657"
+text = "#e4dcff"
+dim_text = "#9c8ccc"
+faint_text = "#6d5f99"
+# The accent, and the one place the icon's purple burns at full strength:
+# the selected row is the icon's own color, taking the icon's white as ink.
+selected_bg = "#6009fd"
+selected_text = "#fdfcff"
+link = "#a259ff"
+cursor_bg = "#e4dcff"
+cursor_text = "#120a24"
+# A marked row is a violet well sunk into the pane, with the accent on it.
+marked_bg = "#2a1150"
+marked_accent = "#a259ff"
+thread_guide = "#56409b"
+splitter = "#33195e"
+scrollbar_thumb = "#4e2f96"
+scrollbar_thumb_drag = "#7a53d6"
+doc_heading = "#f0eaff"
+doc_strong = "#f0eaff"
+doc_emphasis = "#bda6f0"
+# A keybind stays amber. The accent is purple here, and a keybind written
+# in it would be read as a link — the help browser tells the two apart by
+# color alone.
+doc_code = "#d4a35f"
+doc_code_bg = "#2a1657"
+doc_marker = "#a259ff"
+doc_quote_bar = "#56409b"
+doc_rule = "#33195e"
+
+# The message list draws on the same surface as every other pane: a dark
+# theme has nothing to set the list apart from.
+[paper]
+bg = "#1b1033"
+text = "#e4dcff"
+dim_text = "#9c8ccc"
+selected_bg = "#6009fd"
+selected_text = "#fdfcff"
+# The date is secondary even on the row being read, so the highlight gets
+# an ink between the row's prose and the pane's dim text rather than the
+# dim text itself, which the lit purple swallows.
+selected_dim_text = "#cdb8ff"
+marked_bg = "#2a1150"
+marked_accent = "#a259ff"
+thread_guide = "#56409b"
+column_rule = "#33195e"
+
+# The names a rules file writes instead of a hex triple — `-> color red`,
+# `match:msg /\[\w+\]/ color blue`. The field is a dark purple, so a name has to
+# stand off the violet as well as off the dark: each one is lit a step
+# past the mid-tones a neutral pane would take.
+[palette]
+red = "#ff6f6a"
+green = "#8fe36b"
+yellow = "#f5cb5c"
+orange = "#ff9f45"
+blue = "#5cb8ff"
+purple = "#d77dff"
+cyan = "#48d6e0"
+pink = "#ff6fae"
+white = "#ffffff"
+black = "#000000"
+# Gray is the one name that is meant to recede, so it recedes into the
+# field's own hue.
+gray = "#9c8ccc"
+
+# The rule and query language, as the Rules and Display Rules editors
+# highlight it.
+[syntax.rules]
+field = "#8fb2ff"
+string = "#9ece6a"
+regex = "#ff9e64"
+operator = "#e0af68"
+action = "#c08cff"
+template = "#7dcfff"
+
+# TOML, as the Settings editor highlights it.
+[syntax.toml]
+key = "#8fb2ff"
+section = "#c08cff"
+string = "#9ece6a"
+number = "#ff9e64"
+boolean = "#7dcfff"
+operator = "#e0af68"

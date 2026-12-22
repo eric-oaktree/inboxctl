@@ -1,0 +1,87 @@
+name: CI
+
+on:
+  push:
+    branches-ignore:
+      - release
+    tags-ignore:
+      - "v*"
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    name: Detect Rust changes
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-24.04' }}
+    timeout-minutes: 5
+    outputs:
+      rust: ${{ steps.detect.outputs.rust }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out history
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Look for files the Rust checks compile
+        id: detect
+        env:
+          BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+        run: |
+          # A new branch pushes an all-zero base, and a force push leaves one that
+          # is no longer reachable. Neither says anything about what changed, so
+          # fall back to running the checks.
+          if [[ ! "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]] || ! git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
+            echo "No base commit to compare against; running the Rust checks"
+            echo "rust=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          changed="$(git diff --name-only "$BASE_SHA...$HEAD_SHA")"
+          echo "Changed files:"
+          echo "$changed"
+
+          # Sources, their build inputs, the files compiled in with include_str!
+          # and include_bytes! (docs/ is the Help window, assets/ the icon and
+          # editor syntax, themes/ the palettes, config.toml the template), the
+          # release helpers, and the workflows that run the checks.
+          patterns=(
+            '\.rs$'
+            '(^|/)Cargo\.(toml|lock)$'
+            '^rust-toolchain(\.toml)?$'
+            '^\.cargo/'
+            '^(assets|docs|themes|tests)/'
+            '^(config\.toml|LICENSE|Taskfile\.yml)$'
+            '^dev/(release\.rb|ci_secrets\.rb|test/)'
+            '^\.github/workflows/(ci|rust-checks)\.yml$'
+          )
+          if grep -qE "$(IFS='|'; echo "${patterns[*]}")" <<<"$changed"; then
+            echo "rust=true" >> "$GITHUB_OUTPUT"
+            echo "Rust checks apply to this changeset"
+          else
+            echo "rust=false" >> "$GITHUB_OUTPUT"
+            echo "Nothing the Rust checks read changed; skipping them"
+          fi
+
+  rust:
+    name: Rust
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
+    # Releases and master share one lane so their checks never compete for the
+    # runner; every other branch keeps its own. A release takes the lane over;
+    # see the matching group in release.yml.
+    concurrency:
+      group: ${{ github.ref == 'refs/heads/master' && 'rust-checks-trunk' || format('rust-checks-{0}', github.ref) }}
+      cancel-in-progress: true
+    uses: ./.github/workflows/rust-checks.yml
+    secrets: inherit

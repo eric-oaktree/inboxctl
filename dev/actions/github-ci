@@ -1,0 +1,50 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# An example message action: offers a rerun for a failed GitHub Actions
+# notification.
+#
+# Copy it to $XDG_CONFIG_HOME/inboxctl/actions/github-ci, make it
+# executable, and name it from the display-rules file:
+#
+#   from:notifications@github.com subject:/^Run failed/ -> action github-ci
+#
+# Reads the message as JSON on stdin and writes what to offer on stdout.
+# See docs/display-rules.md for the whole contract.
+
+require "json"
+
+message = JSON.parse($stdin.read)
+body = message["body_text"].to_s
+
+# "https://github.com/example/widgets-api-go/actions/runs/34135296307"
+match = body.match(%r{github\.com/(?<repo>[\w.-]+/[\w.-]+)/actions/runs/(?<run>\d+)})
+
+# Nothing recognizable in this one: an empty answer offers nothing, which
+# is how a program declines a message its rule matched too broadly.
+if match.nil?
+  puts JSON.generate({})
+  exit
+end
+
+repo = match[:repo]
+run = match[:run]
+
+buttons = [
+  { label: "Retry", command: "gh run rerun -R #{repo} #{run} --failed" },
+  { label: "Logs", command: "gh run view -R #{repo} #{run} --log-failed" },
+  { label: "Open", command: "open https://github.com/#{repo}/actions/runs/#{run}" },
+]
+
+# Whatever the notification said about the jobs, so the reason is on screen
+# without opening the browser.
+# The block is one stream of runs; the newlines in it make the lines.
+failed = body.lines.grep(/failed/).map(&:strip).reject(&:empty?).first(3)
+block = failed.map { |line| { "text" => "#{line}\n", "color" => "red" } }
+
+# Two styles on the last line: the repository plainly, the run in bold.
+block << { "text" => repo }
+block << " run "
+block << { "text" => run, "bold" => true }
+
+puts JSON.generate({ "buttons" => buttons, "body" => block })

@@ -1,0 +1,362 @@
+##: inboxctl configuration. See docs/configuration.md for details.
+##: `##:` comments and `#:` defaults/examples are refreshed on startup.
+##: Your values, ordering and plain `#` comments are preserved.
+
+[general]
+##: Maximum IMAP IDLE wait before a keepalive sync, and the polling interval
+##: used for servers that do not support IDLE, in seconds.
+poll_interval_secs = 300
+
+##: Editor for rules, display rules and settings. Unset or "internal-standard"
+##: uses Standard bindings; "internal-emacs" uses Emacs bindings.
+##: "emacs-internal" remains an alias for "internal-emacs". See docs/editor.md
+##: for save, paste and search keys. "kak" and "nvim" run inside the pane
+##: (:w applies, :q closes). Full paths work too. Other commands open
+##: externally and apply on exit, e.g. "kitty kak". Double quotes group
+##: arguments; `{}` places the file path, otherwise it is appended.
+#: editor = "internal-standard"
+
+##: Hand a verification code an action program reports to the system, so a
+##: browser can offer it. The code is posted as a notification, which is
+##: what macOS reads codes out of; notifications must be allowed for
+##: inboxctl. See docs/display-rules.md for how a program reports one.
+#: verification_codes = true
+
+[ui]
+##: Theme: "inboxctl", "dark", "purple", "violet", or a custom theme name.
+##: Custom files: ~/.config/inboxctl/themes/<name>.toml. Copy a shipped
+##: <name>.default.toml in that directory to start your own.
+theme = "inboxctl"
+
+##: Block HTML images until allowed per message. A display rule can allow
+##: trusted senders: `from:@github.com -> safe` (docs/display-rules.md).
+block_images = true
+
+##: Block images explicitly sized 1x1, even when images are allowed or mail
+##: is marked `safe`. Both dimensions must be specified.
+block_1px = true
+
+##: Lines the message view scrolls per Alt-J/Alt-K press.
+scroll_step_lines = 3
+
+##: Compose in "pane" (main window) or "window" (a separate window per message).
+compose_mail = "pane"
+
+##: Ask before a message is sent. false sends on Enter or a click on Send.
+confirm_send = true
+
+##: Ask whether to save or discard when closing a message with text in it.
+##: false discards the message without asking.
+confirm_discard = true
+
+##: Folders title-bar clock in local time, updated every minute. Uses strftime:
+##: %Y-%m-%d date, %H:%M 24-hour time, %a weekday, %I:%M %p 12-hour time.
+##: An empty string hides the clock.
+clock_format = "%Y-%m-%d %H:%M"
+
+##: Draw a separator line above these folder-tree names, even after
+##: reordering. A name is a folder path the way the tree spells it
+##: ("Archive", "Work/Clients") and the line follows that folder in every
+##: account that has one, and among the folders rules file mail into.
+separators = []
+
+##: Message-list columns in display order. A nested array groups fields with
+##: no padding gap. Fields: unread, flag, date, from, subject, folder (server
+##: folder), attachment (paperclip when present), db_id (local store id).
+##: [] hides all fields.
+##: Each field can appear once.
+##: A field written ":name" is a custom column: a display rule's `column`
+##: action fills it per message, and it takes no width in a view where no
+##: rule fills it. See docs/display-rules.md.
+##: "|" places the remaining columns against the pane's right edge.
+##: Prefix a field with "-" to align its text to its column's right edge.
+message_list_format = [["unread", "flag"], "date", "from", "subject"]
+
+##: Message dates in local time, using strftime (same syntax as clock_format).
+message_list_date_format = "%Y-%m-%d %H:%M"
+
+##: Pane layout: `|` separates columns, `/` rows, parentheses group.
+##: Folders and Tags default to 240 logical points wide; mail fills the rest.
+##: Panes: folders, tags, message_list, message.
+##: `? config` assigns the editors to a pane; `? dynamic` assigns all temporary
+##: views. Unassigned views open over message. Split sizes are saved in
+##: layout.toml. See docs/configuration.md for syntax and examples.
+#: layout = "( folders / tags ) | ( message_list / message )"
+
+[ui.font]
+##: UI font families in preference order; the first one installed is used,
+##: falling back to Menlo on macOS, Consolas on Windows, or the system
+##: monospace on Linux.
+families = ["JetBrains Mono", "JetBrainsMono Nerd Font"]
+
+##: Point size the UI is drawn at.
+size = 13.0
+
+[remote]
+##: Enable the Unix control socket for inboxctl-cli (ping/status).
+##: Demo builds also accept input and capture commands; see dev/remote-control.md.
+enabled = true
+
+##: Socket path. Empty uses $XDG_STATE_HOME/inboxctl/control.sock
+##: (~/.local/state/inboxctl/control.sock when unset). `--sock` overrides it.
+##: Only the account running inboxctl can connect.
+socket = ""
+
+[keyboard]
+##: Option/Alt key used for accented characters instead of Alt shortcuts:
+##: "none", "left", "right", or "both".
+altgr = "right"
+
+##: The keys the main window's commands answer to, one each; "" leaves a
+##: command without one. A key is one character or a named key (Space, Esc,
+##: Enter, Tab, Backspace, Delete, Home, End, PageUp, PageDown, Up, Down,
+##: Left, Right), after any of Ctrl-, Alt-, Cmd-, Shift- and Accel- (Cmd on
+##: macOS, Ctrl elsewhere). A capital
+##: letter alone is Shift with it: "J" is Shift-J; in a chord Shift is
+##: written out: "Ctrl-Shift-J". Punctuation is bound as the character, on
+##: whichever key the layout puts it. The hint bar, `? k` and the menu bar
+##: name whatever is set here.
+[keys]
+next_message = "j"
+previous_message = "k"
+##: PageDown and PageUp page the list whatever these are set to.
+page_forward = "Ctrl-F"
+page_back = "Ctrl-B"
+first_message = "K"
+last_message = "J"
+next_folder = "Ctrl-J"
+previous_folder = "Ctrl-K"
+move_folder_down = "Ctrl-Shift-J"
+move_folder_up = "Ctrl-Shift-K"
+fold_folder = "Ctrl-H"
+unfold_folder = "Ctrl-L"
+##: Scroll the open message without moving the selection.
+scroll_down = "Alt-J"
+scroll_up = "Alt-K"
+##: Opens the search line.
+search_line = "/"
+##: The folder and tag picker.
+go_to = "g"
+##: Accel-Z undoes as well, whatever this is set to.
+undo = "u"
+##: Puts back what `undo` took back. Accel-Shift-Z redoes as well.
+redo = "U"
+##: Sets the message being written in the pane aside, and brings it back.
+stash_draft = "Ctrl-S"
+##: Marks the selected message for the `m` actions and moves on.
+toggle_mark = "Space"
+##: Marks every message in the selected conversation, or unmarks them
+##: when all are marked, and moves past it. Ungrouped, it is `toggle_mark`.
+toggle_thread_mark = "Shift-Space"
+
+##: Message actions: `prefix` then a key acts on the selected message, or
+##: on the marked ones; `mark_all_prefix` then a key on every message shown.
+##: A digit after `flag` gives the flag that numbered color.
+[keys.mark]
+prefix = "m"
+mark_all_prefix = "M"
+read = "r"
+unread = "u"
+flag = "f"
+tag = "t"
+edit_tags = "T"
+note = "n"
+move = "v"
+archive = "a"
+delete = "D"
+save = "S"
+source = "i"
+links = "l"
+format = "h"
+
+##: The buttons an action rule puts on the open message: `prefix`, then
+##: the button's digit.
+[keys.actions]
+prefix = "a"
+
+[keys.options]
+prefix = "o"
+threading = "t"
+developer = "d"
+
+##: After `options.developer`.
+[keys.developer]
+debug = "d"
+message = "m"
+slow_queries = "S"
+rebuild_search_index = "R"
+
+##: Thread folds, as vim writes them: a line folds the replies drawn
+##: deeper right below it. `reduce` and `more` open or close one level
+##: of folds in every thread.
+[keys.fold]
+prefix = "z"
+toggle = "z"
+close = "c"
+open = "o"
+reduce = "r"
+more = "m"
+
+[keys.config]
+prefix = "c"
+settings = "c"
+rules = "r"
+display_rules = "d"
+address_lists = "a"
+account = "A"
+mcp = "m"
+
+[keys.new]
+prefix = "n"
+message = "n"
+reply = "r"
+reply_all = "R"
+forward = "f"
+edit = "e"
+template = "E"
+
+[keys.folder]
+prefix = "F"
+new = "n"
+rename = "r"
+delete = "D"
+hide = "h"
+ignore = "i"
+show_hidden = "."
+
+##: Search from the message under the cursor: `prefix` runs the search on
+##: its own, `narrow_prefix` adds it to the one the list is showing.
+[keys.search]
+prefix = "s"
+narrow_prefix = "S"
+subject = "s"
+from = "f"
+date = "d"
+thread = "t"
+contact = "c"
+
+[keys.help]
+prefix = "?"
+help = "?"
+shortcuts = "k"
+about = "a"
+bug_report = "B"
+
+##: Numbered flags: press `m f` then a digit; search with `flag:3` or `flag:green`.
+##: `name` sets the search name; `color` accepts a palette name or #rrggbb.
+##: Flags 1-6 share colors with Apple Mail and Thunderbird; 7-9 keep their
+##: number between inboxctl instances. A plain flag is red in Apple Mail.
+[flags]
+1 = { name = "1", color = "orange" }
+2 = { name = "2", color = "yellow" }
+3 = { name = "3", color = "green" }
+4 = { name = "4", color = "blue" }
+5 = { name = "5", color = "purple" }
+6 = { name = "6", color = "gray" }
+7 = { name = "7", color = "cyan" }
+8 = { name = "8", color = "pink" }
+9 = { name = "9", color = "#8a6240" }
+
+##: One [[accounts]] block per account. `name` identifies it in the folder tree,
+##: store and `account:` queries.
+#: [[accounts]]
+#: name = "Personal"
+#: email_address = "jane@example.com"
+#: aliases = ["jane+lists@example.com"]
+
+##: Identity a composer opens on. "last": the one last chosen in a composer
+##: or sent as. "reply-or-last" and "reply-or-default": on a reply, the one
+##: the message was addressed to; otherwise the last one, or the first
+##: identity listed.
+#: use_identity = "reply-or-default"
+
+##: Case-insensitive IMAP path globs to omit from discovery and sync.
+##: `*` matches any sequence (including `/`); `?` matches one character.
+#: ignored_folders = ["Spam", "Trash", "Archive/Old*"]
+
+##: Hide matching folders from the list while keeping their mail synchronized
+##: and searchable. Uses the same globs as ignored_folders.
+#: [accounts.ui]
+#: hidden_folders = ["[Gmail]/All Mail", "Archive/*"]
+
+##: POP3 accounts only. `true` leaves each downloaded message in the server
+##: mailbox, which is what a mailbox another reader also collects from
+##: needs. `false` deletes a message once it is in the store.
+##: POP3 has one mailbox and no server-side flags: mail arrives in the inbox,
+##: and read, flagged and moved are local to inboxctl.
+#: leave_on_server = true
+
+##: Incoming server. `auth` accepts "password" (stored by inboxctl), a
+##: password_command table (trimmed stdout), or an oauth2 table. Command results
+##: are cached in $XDG_CACHE_HOME/inboxctl/credentials, encrypted with
+##: installation-id in the same directory. Delete either file to rerun the
+##: command.
+##: For Fastmail JMAP, use protocol = "jmap", host = "api.fastmail.com",
+##: port = 443, security = "tls", username = "" and an API token as the secret.
+##: IMAP app passwords do not work for Fastmail JMAP. See docs/configuration.md.
+##: For Gmail, Outlook and Yahoo, write auth as an oauth2 table instead:
+##: auth = { oauth2 = { client_id = "...apps.googleusercontent.com" } }. The
+##: provider is read from the host, and `inboxctl-cli oauth login <account>`
+##: signs in through the browser once. `inboxctl-cli check` reports what every
+##: account's connection options amount to.
+#: [accounts.incoming]
+#: protocol = "imap"
+#: host = "imap.example.com"
+#: port = 993
+#: security = "tls"
+#: username = "jane@example.com"
+#: auth = { password_command = "pass show mail/example" }
+
+##: Where the account's mail is sent through.
+#: [accounts.outgoing]
+#: protocol = "smtp"
+#: host = "smtp.example.com"
+#: port = 587
+#: security = "start_tls"
+#: username = "jane@example.com"
+#: auth = { password_command = "pass show mail/example" }
+
+##: Sender identity, selected by name or address in the composer's From field.
+##: Selecting it or entering its address applies its signature and options;
+##: header fields remain editable.
+#: [[accounts.identities]]
+#: name = "work"
+#: from = "Jane Doe <jane@example.com>"
+#: signature = "Jane Doe\nAcme Corp"
+
+##: Takes whatever this identity leaves out from the identities named here.
+##: The first one listed wins where they disagree. One that only others
+##: inherit from may leave `from` out; it is then not offered as a sender.
+#: inherit = ["corporate"]
+
+##: The line a reply opens its quote with. Fields: {sender}, {name},
+##: {address}, {subject}, {date} and {date:<strftime>}; {{ and }} are braces.
+#: reply_line = "On {date}, {sender} wrote:"
+
+##: "after-quoted" signs under the quoted original, "before-quoted" above it.
+#: signature_position = "after-quoted"
+
+##: Leaves out the "-- " line above the signature.
+#: signature_no_separator = false
+
+##: Copies this identity on a reply-all: its From address goes on Cc.
+#: reply_all_include_self = false
+
+##: Where a reply is written: "before" the quoted original or "after" it.
+#: reply_position = "before"
+
+##: Format the composer switches to when this identity is chosen: "html",
+##: "text", or "none" to keep the one the last message was written in.
+#: prefer_compose = "none"
+
+##: Default headers for this identity: reply address, blind-copy recipients
+##: and organization.
+#: [accounts.identities.options]
+#: reply_to = "team@example.com"
+#: bcc = ["archive@example.com"]
+#: organization = "Acme Corp"
+
+##: Another identity on this account.
+#: [[accounts.identities]]
+#: name = "lists"
+#: from = "jane+lists@example.com"

@@ -1,0 +1,48 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# An example message action: pulls the one-time code out of a sign-in
+# message and hands it to the system, so the browser asking for it can
+# offer it without the message being opened.
+#
+# Copy it to $XDG_CONFIG_HOME/inboxctl/actions/verification-code, make it
+# executable, and name it from the display-rules file:
+#
+#   subject:/(verification|security) code/ -> action verification-code
+#
+# Reads the message as JSON on stdin and writes what it found on stdout.
+# See docs/display-rules.md for the whole contract.
+
+require "json"
+
+message = JSON.parse($stdin.read)
+text = "#{message["subject"]}\n#{message["body_text"]}"
+
+# The code as these messages write it: a run of digits on its own, or
+# after the words that introduce one. Long runs are order numbers and
+# tracking ids, so the length is bounded on both sides.
+match = text.match(/(?:code|otp|pin)\D{0,20}\b(?<code>\d{4,8})\b/i) ||
+        text.match(/^\s*(?<code>\d{6})\s*$/)
+
+# Nothing recognizable in this one: an empty answer offers nothing, which
+# is how a program declines a message its rule matched too broadly.
+if match.nil?
+  puts JSON.generate({})
+  exit
+end
+
+# The site the code signs into, where the message names it. A code bound
+# to one is only offered there, so a page pretending to be that site is
+# never handed it. Unbound, write `"code" => match[:code]` instead.
+site = message.dig("from", "addr").to_s.split("@").last
+
+answer = { "code" => { "value" => match[:code], "domain" => site } }
+
+# The reader who does open the message sees what was taken from it.
+answer["body"] = [
+  "code ",
+  { "text" => match[:code], "bold" => true },
+  " offered for #{site}"
+]
+
+puts JSON.generate(answer)

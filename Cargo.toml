@@ -1,0 +1,171 @@
+[workspace]
+members = ["crates/color-picker", "crates/kak-integration"]
+
+[workspace.package]
+edition = "2024"
+publish = false
+
+[package]
+name = "inboxctl"
+version = "1.0.0"
+edition = "2024"
+publish = false
+
+# The window is one feature, not the whole crate. Everything below `gui` —
+# the store, the mail parser, the rules engine, the query language — is
+# useful to a program that never opens a window, and `inboxctl-generator`
+# (the sibling crate that builds demo stores) is exactly that program. It
+# depends on this crate with `default-features = false` and so links the
+# store without dragging in wgpu, winit or AppKit.
+[features]
+default = ["gui", "external-editors"]
+
+# The `editor` key's `kakoune` and `nvim` values: the editor pane runs a
+# headless child of that editor and draws what it reports. Dropping the
+# feature drops `src/shared/editor_backend/` and leaves the built-in editor.
+external-editors = ["dep:rmpv", "dep:kak-integration"]
+gui = [
+    "dep:ab_glyph",
+    "dep:color-picker",
+    "dep:cosmic-text",
+    "dep:fontdb",
+    "dep:pollster",
+    "dep:wgpu",
+    "dep:winit",
+    "dep:block2",
+    "dep:objc2",
+    "dep:objc2-app-kit",
+    "dep:objc2-foundation",
+    "dep:objc2-web-kit",
+    "dep:objc2-user-notifications",
+    "dep:raw-window-handle",
+]
+
+# `--cfg demo` selects the build a demo is recorded from: everything that
+# works the window over the control socket, and the overlays and recording
+# that go with it. `task demo:build` sets it; nothing else does, and this
+# tells the compiler the name is expected rather than a typo.
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(demo)'] }
+
+[dependencies]
+ab_glyph = { version = "0.2", optional = true }
+chrono = "0.4.45"
+cosmic-text = { version = "0.15.0", optional = true }
+dirs = "6.0.0"
+# The shipped `config.toml` is a template: every option carries its
+# documentation on `##:` lines and the optional ones are written out as `#:`
+# examples. On startup the template is merged into the reader's own file, so
+# an option added by a release arrives in their config with its explanation,
+# and their values, ordering and `#` notes survive the write.
+documented-toml = "0.1.5"
+# The spans of a settings file, so a value the program cannot read is
+# reported on the reader's line and the rest of the file still loads.
+toml_edit = "0.25"
+# Quoting an HTML message in a reply goes through Markdown, so the reply
+# body is editable as text. Chosen over the alternatives for what it does
+# with the layout tables real mail is built from: a table with no header
+# row is unwrapped to its content instead of forced into a pipe table.
+htmd = "0.5"
+imap = "2.4"
+imap-proto = "0.10"
+mailparse = "0.16.1"
+native-tls = "0.2.18"
+# Compose bodies written as Markdown become the HTML the preview shows and
+# the message sends; plain prose is left untouched.
+pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
+pulldown-cmark-escape = "0.11"
+regex = "1.13.1"
+# "hooks" carries the progress handler read workers install to abandon a
+# scan the moment the click that asked for it has been superseded.
+rusqlite = { version = "0.40.2", features = ["bundled", "hooks", "trace"] }
+fontdb = { version = "0.23", optional = true }
+pollster = { version = "0.3", optional = true }
+serde = { version = "1.0.229", features = ["derive"] }
+# Rotated MCP passphrases and the Message-IDs of MCP drafts are secrets:
+# they come from the operating system's generator. Already in the tree
+# under several dependencies.
+getrandom = "0.3"
+# The PKCE challenge an OAuth login sends is a SHA-256 of the verifier.
+sha2 = "0.11"
+# Keepalive probes on the synchronization socket. `std` can set read and
+# write timeouts but not SO_KEEPALIVE, and a connection parked in IMAP IDLE
+# has no reads to time out — the probes are the only thing that notices the
+# link died.
+# "all" carries the per-probe interval and retry count; the default build
+# exposes only the idle time.
+socket2 = { version = "0.6", features = ["all"] }
+toml = "1.1.4"
+# The frame reaches the screen as one CPU-rasterized RGBA buffer that a
+# single-triangle fragment shader blits; wgpu owns only the surface.
+wgpu = { version = "0.19", optional = true }
+winit = { version = "0.30", optional = true }
+serde_json = "1.0.151"
+ureq = { version = "2.12", default-features = false, features = ["native-tls", "gzip", "json"] }
+# MessagePack for the Neovim editor backend: nvim's RPC carries values
+# with no schema, so the dynamic `Value` is what the protocol needs.
+rmpv = { version = "1.3", optional = true }
+# The Kakoune behind the editor pane: its process, its JSON UI and the
+# setup that makes it report.
+kak-integration = { path = "crates/kak-integration", optional = true }
+# The model of the color picker over a `#rrggbb` token: palette, keyboard,
+# layout and gradient fills.
+color-picker = { path = "crates/color-picker", optional = true }
+
+# The Dock icon and the menu bar (NSApplication has no winit API) and HTML
+# message bodies (a WKWebView subview over the Body pane) both go through
+# AppKit directly.
+[target.'cfg(target_os = "macos")'.dependencies]
+block2 = { version = "0.6", optional = true }
+objc2 = { version = "0.6", optional = true }
+objc2-app-kit = { version = "0.3", default-features = false, optional = true, features = ["std", "NSAppearance", "block2", "NSApplication", "NSAttributedString", "NSBezierPath", "NSBitmapImageRep", "NSColor", "NSDockTile", "NSEvent", "NSFont", "NSGraphics", "NSGraphicsContext", "NSImage", "NSImageRep", "NSMenu", "NSMenuItem", "NSParagraphStyle", "NSStringDrawing", "NSText", "NSPasteboard", "NSPanel", "NSResponder", "NSSavePanel", "NSOpenPanel", "NSView", "NSWindow", "NSWorkspace", "objc2-core-foundation"] }
+objc2-foundation = { version = "0.3", default-features = false, optional = true, features = ["std", "NSArray", "NSBundle", "NSData", "NSEnumerator", "NSError", "NSString", "NSGeometry", "NSURL", "NSURLRequest"] }
+objc2-web-kit = { version = "0.3", default-features = false, optional = true, features = ["std", "WKWebView", "WKWebViewConfiguration", "WKWebpagePreferences", "WKNavigation", "WKNavigationAction", "WKNavigationDelegate", "WKContentWorld", "WKSnapshotConfiguration", "WKFrameInfo", "block2", "objc2-app-kit", "objc2-core-foundation"] }
+# A verification code an action program found is offered to browsers by
+# posting it as a notification; UserNotifications is the framework that
+# posts one.
+objc2-user-notifications = { version = "0.3", default-features = false, optional = true, features = ["std", "block2", "UNUserNotificationCenter", "UNNotificationRequest", "UNNotificationContent", "UNNotificationTrigger"] }
+raw-window-handle = { version = "0.6", optional = true }
+# Reading the keyboard layout (`src/gui/macos/keys.rs`). The crate is
+# already in the tree under native-tls, so this adds no dependency.
+core-foundation = "0.10"
+# `posix_spawn` with responsibility disclaimed, for the credential command
+# (`src/command.rs`). Already in the tree under std's dependents.
+libc = "0.2"
+
+# Only the window binary needs the window; the sidecar CLI and the benchmark
+# harness build against the default-features-off library.
+[[bin]]
+name = "inboxctl"
+path = "src/main.rs"
+required-features = ["gui"]
+
+[[bin]]
+name = "inboxctl-cli"
+path = "src/bin/inboxctl-cli.rs"
+
+[[bin]]
+name = "inboxctl-bench"
+path = "src/bin/inboxctl-bench.rs"
+
+# The store benchmark's counterpart: it measures the thread the window runs
+# on, so it needs the window's widgets — but never opens a window.
+[[bin]]
+name = "inboxctl-uibench"
+path = "src/bin/inboxctl-uibench.rs"
+required-features = ["gui"]
+
+# What a demo is recorded from: a release build in every respect, plus the
+# `--cfg demo` that `task demo:build` passes. Separate from `release` so a
+# binary carrying the demo controls can never be mistaken for the one that
+# ships, and so the two do not evict each other from the build cache.
+[profile.demo]
+inherits = "release"
+
+# A debug build of a software rasterizer is unusable; the blend loops need
+# real optimization to hold a high-refresh frame budget.
+[profile.dev]
+opt-level = 2
+
+[profile.dev.package."*"]
+opt-level = 2

@@ -1,0 +1,9 @@
+[package]
+name = "kak-integration"
+version = "0.1.0"
+description = "Kakoune run headless behind a program's own editing pane, over its JSON UI"
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde_json = "1"

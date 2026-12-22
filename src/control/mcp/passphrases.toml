@@ -1,0 +1,25 @@
+##: Passphrases for the MCP server. See docs/mcp.md for details.
+##: `##:` comments and `#:` examples are refreshed when the editor opens.
+##: This file is kept encrypted with the installation id; edit it with `c m`.
+##:
+##: One `[[config]]` block per passphrase. An agent that gives the
+##: passphrase lists and changes only the mail `query` finds. Several
+##: passphrases given together show everything any of them shows. Reading
+##: a message by its ID needs no passphrase. Type `mcp:"passphrase"` in
+##: the search box to see that mail. A key a block leaves out is written
+##: in, with its default, when the file is next read.
+#: [[config]]
+##: What the agent gives. Left out or empty, inboxctl writes a random one.
+#: passphrase = "violet staple orbit lantern"
+##: The search the passphrase shows, written as in the search box. Empty
+##: shows everything.
+#: query = "from:alice@example.com"
+##: `true`: the passphrase lasts thirty minutes from its first use, then
+##: inboxctl replaces it with a random one. `false`: it lasts until you
+##: change it.
+#: auto_rotate = false
+##: `false`: the agent cannot read or save attachments.
+#: read_attachments = true
+##: Written by inboxctl: when an auto-rotating passphrase was first used.
+##: Delete the line to start its clock again.
+#: first_used = "2026-01-31T09:30:00Z"

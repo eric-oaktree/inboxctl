@@ -1,0 +1,115 @@
+# The purple theme, in the app icon's two colors: its purple (#6009fd)
+# is the field every pane is drawn on — sidebar, list, message, chrome —
+# and its white (#fdfcff) is what sits on the purple: the ink, the
+# selected row, the mark.
+# Every value is `#rrggbb` or one of the color names the rule files take.
+
+[ui]
+# Two purples: the deeper one is the frame the panes float in, the icon's
+# own is the pane surface, and the brightest is the title bars.
+window_bg = "#2e047e"
+pane_bg = "#4a06c4"
+header_bg = "#6009fd"
+header_text = "#fdfcff"
+# The badge a title bar carries at its right end: the white pulled off
+# full strength so the pane name keeps the bar to itself.
+header_badge = "#c3aaff"
+# A typing surface has to read as recessed against a pane that is already
+# saturated, so it goes darker rather than lighter.
+field_bg = "#37039a"
+text = "#fdfcff"
+dim_text = "#c3aaff"
+faint_text = "#9b7ee8"
+# Selection is the second place the white shows: the row turns into card
+# stock and takes the purple as ink.
+selected_bg = "#fdfcff"
+selected_text = "#4a06c4"
+# A link is cyan rather than pale blue: the field is violet, and a blue
+# near it is read as the field lit up rather than as a link.
+link = "#6fdcff"
+cursor_bg = "#fdfcff"
+cursor_text = "#4a06c4"
+# A marked row is a well sunk into the field rather than a brighter band
+# on it: the colors a rule paints a row with are lit, and they had a
+# lighter purple to fight.
+marked_bg = "#2e047e"
+marked_accent = "#fdfcff"
+thread_guide = "#8a5bff"
+splitter = "#6009fd"
+scrollbar_thumb = "#8a5bff"
+scrollbar_thumb_drag = "#d9c8ff"
+doc_heading = "#fdfcff"
+doc_strong = "#fdfcff"
+doc_emphasis = "#c3aaff"
+# A keybind and a code run are rose. The help browser has no underline
+# under a link, so a run of text is told apart by its color alone, and
+# the amber that was here was pale enough beside white prose to read as
+# ink gone dirty rather than as a color of its own.
+doc_code = "#ff9ecf"
+doc_code_bg = "#37039a"
+doc_marker = "#fdfcff"
+doc_quote_bar = "#8a5bff"
+doc_rule = "#6009fd"
+
+# The message list is on the field with everything else: a pale slab in
+# the middle of the window broke the purple rather than sitting on it. The
+# white here is the selected row and the mark, the way it is elsewhere.
+[paper]
+bg = "#4a06c4"
+text = "#fdfcff"
+dim_text = "#c3aaff"
+selected_bg = "#fdfcff"
+selected_text = "#4a06c4"
+# A muted purple, not the white ink: the date is secondary even when the
+# row it is on is the one being read.
+selected_dim_text = "#6a2fd0"
+marked_bg = "#2e047e"
+marked_accent = "#fdfcff"
+thread_guide = "#8a5bff"
+column_rule = "#6009fd"
+
+# The names a rules file writes instead of a hex triple — `-> color red`,
+# `match:msg /\[\w+\]/ color blue`. A row colored by a rule is read on the
+# purple field, so these are lit rather than deep: the mid-tone red that
+# reads on a near-black pane goes muddy here. Lit is not pale, though —
+# the field is a saturated purple, and a pastel laid on it reads as a
+# tint of the field rather than as a color of its own, so each name is
+# the most saturated version of itself that still stands off the pane.
+# On the selected row, which is white card stock, they are deepened as
+# they are drawn.
+[palette]
+# Red is the one name the field fights: a saturated true red is darker
+# than the purple it sits on, and the two vibrate. It leans to vermilion,
+# which is both lighter and further round the wheel, and still reads as
+# the color a failure is written in.
+red = "#ff7a6a"
+green = "#4dfb92"
+yellow = "#ffcf3d"
+orange = "#ff9f45"
+blue = "#63b3ff"
+purple = "#e97dff"
+cyan = "#43dfe8"
+pink = "#ff6fae"
+white = "#fdfcff"
+black = "#000000"
+# Gray is the one name that is meant to recede.
+gray = "#b9a6e0"
+
+# The rule and query language, as the Rules and Display Rules editors
+# highlight it — read on `pane_bg`, so these are tints rather than inks.
+[syntax.rules]
+field = "#a9c8ff"
+string = "#b6f0a8"
+regex = "#ffc79a"
+operator = "#ffe3a1"
+action = "#e3ccff"
+template = "#a9e7ff"
+
+# TOML, as the Settings editor highlights it.
+[syntax.toml]
+key = "#a9c8ff"
+section = "#e3ccff"
+string = "#b6f0a8"
+number = "#ffc79a"
+boolean = "#a9e7ff"
+operator = "#ffe3a1"
