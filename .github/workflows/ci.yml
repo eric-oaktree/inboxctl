@@ -62,7 +62,8 @@ jobs:
             '^\.cargo/'
             '^(assets|docs|themes|tests)/'
             '^(config\.toml|LICENSE|Taskfile\.yml)$'
-            '^dev/(release\.rb|ci_secrets\.rb|test/)'
+            '^dev/(release\.rb|ci_secrets\.rb|stamp_version\.rb|dmg_window\.rb|dsstore\.rb|test/)'
+            '^packaging/'
             '^\.github/workflows/(ci|rust-checks)\.yml$'
           )
           if grep -qE "$(IFS='|'; echo "${patterns[*]}")" <<<"$changed"; then
@@ -85,3 +86,59 @@ jobs:
       cancel-in-progress: true
     uses: ./.github/workflows/rust-checks.yml
     secrets: inherit
+
+  build:
+    name: Build app
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
+    runs-on: ${{ vars.MACOS_RUNNER || 'macos-26' }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out inboxctl
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install Task
+        uses: go-task/setup-task@v2
+        with:
+          version: 3.45.4
+
+      - name: Show preinstalled Rust toolchain
+        run: rustc --version --verbose
+
+      # Its own Cargo home; see the test job in rust-checks.yml.
+      - name: Give this runner its own Cargo home
+        run: |
+          home="${RUNNER_WORKSPACE%/*}/cargo-home"
+          mkdir -p "$home"
+          echo "CARGO_HOME=$home" >> "$GITHUB_ENV"
+
+      # The cache the release workflow builds from.
+      - name: Restore Rust dependencies and release build outputs
+        uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: inboxctl
+          key: release
+          cache-bin: false
+
+      # Ad-hoc signed: no certificate and no secret. Gatekeeper refuses a
+      # downloaded copy until the person opening it allows it.
+      - name: Build app
+        env:
+          PREBUILT_ICON: "1"
+        run: task build-prod
+
+      - name: Build disk image
+        run: task dmg
+
+      - name: Save disk image
+        uses: actions/upload-artifact@v7
+        with:
+          name: inboxctl-dmg
+          path: dist/inboxctl.dmg
+          compression-level: 0
+          if-no-files-found: error
