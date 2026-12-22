@@ -136,6 +136,13 @@ class ReleaseTest < Minitest::Test
     assert_raises(ArgumentError) { Release.r2_uploads(bucket: "b", version: "v1.0.4", artifacts: ARTIFACTS) }
   end
 
+  def test_a_workspace_table_before_the_package_leaves_the_version_readable
+    workspace = "[workspace]\nmembers = [\"crates/one\"]\n\n[workspace.package]\nversion = \"9.9.9\"\n\n"
+    manifest = workspace + MANIFEST
+    assert_equal Release.crate_version(MANIFEST), Release.crate_version(manifest)
+    assert_equal workspace + Release.stamp_manifest(MANIFEST, "2.7.4"), Release.stamp_manifest(manifest, "2.7.4")
+  end
+
   def test_stamp_manifest_changes_only_the_package_version
     stamped = Release.stamp_manifest(MANIFEST, "2.7.4")
     assert_equal "2.7.4", Release.crate_version(stamped)

@@ -29,10 +29,10 @@ module Release
   module_function
 
   # The `version = "..."` line of the `[package]` table, as a regexp with the
-  # value captured. Anchored to the first `[package]` because dependency
+  # value captured. Anchored to `[package]` because dependency
   # tables carry `version` keys of their own further down.
   def package_version_pattern
-    /(\A[^\[]*\[package\][^\[]*?^version = ")([^"]+)(")/m
+    /(^\[package\][^\[]*?^version = ")([^"]+)(")/m
   end
 
   # The version Cargo.toml names.
