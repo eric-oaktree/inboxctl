@@ -534,7 +534,7 @@ tasks:
   # in dev/ci_secrets.rb.
 
   ci:setup:
-    desc: Point the release workflow at the self-hosted runners and create the production environment
+    desc: Create the production environment
     env:
       GH_REPOSITORY: '{{.GH_REPOSITORY}}'
       GH_ENVIRONMENT: '{{.GH_ENVIRONMENT}}'

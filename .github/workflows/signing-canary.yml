@@ -24,7 +24,7 @@ permissions:
 jobs:
   canary:
     name: Import and sign
-    runs-on: ${{ vars.MACOS_RUNNER || 'macos-26' }}
+    runs-on: macos-26
     environment: production
     timeout-minutes: 10
     defaults:

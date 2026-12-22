@@ -1,13 +1,5 @@
 name: Rust checks
 
-# Where the jobs run. Setting these repository variables opts into the
-# self-hosted runners on Proxima; unset, or set empty, which an expression
-# reads the same way, every job falls back to a GitHub-hosted image.
-#
-#   task ci:setup
-#
-# Actions has no automatic fallback: a job whose labels match no online runner
-# queues instead of failing. Clearing the variable is what moves the work back.
 on:
   workflow_call:
 
@@ -20,7 +12,7 @@ env:
 jobs:
   test:
     name: Tests
-    runs-on: ${{ vars.MACOS_RUNNER || 'macos-26' }}
+    runs-on: macos-26
     timeout-minutes: 40
     defaults:
       run:
@@ -33,17 +25,6 @@ jobs:
 
       - name: Show preinstalled Rust toolchain
         run: rustc --version --verbose
-
-      # Every runner on a machine shares the account's ~/.cargo, and
-      # rust-cache empties its registry sources when a job saves the cache,
-      # under any other job still compiling from them. A Cargo home per
-      # runner keeps the sources a build reads its own; rustup's toolchains
-      # stay shared.
-      - name: Give this runner its own Cargo home
-        run: |
-          home="${RUNNER_WORKSPACE%/*}/cargo-home"
-          mkdir -p "$home"
-          echo "CARGO_HOME=$home" >> "$GITHUB_ENV"
 
       - name: Restore Rust dependencies
         uses: Swatinem/rust-cache@v2
@@ -66,7 +47,7 @@ jobs:
 
   clippy:
     name: Clippy
-    runs-on: ${{ vars.MACOS_RUNNER || 'macos-26' }}
+    runs-on: macos-26
     timeout-minutes: 40
     defaults:
       run:
@@ -79,13 +60,6 @@ jobs:
 
       - name: Show preinstalled Rust toolchain
         run: rustc --version --verbose
-
-      # Its own Cargo home; see the test job.
-      - name: Give this runner its own Cargo home
-        run: |
-          home="${RUNNER_WORKSPACE%/*}/cargo-home"
-          mkdir -p "$home"
-          echo "CARGO_HOME=$home" >> "$GITHUB_ENV"
 
       - name: Restore Rust dependencies
         uses: Swatinem/rust-cache@v2

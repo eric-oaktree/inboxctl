@@ -4,14 +4,6 @@ name: Release
 # The patch is not known until that job has looked at the tags.
 run-name: Release 1.0 (run ${{ github.run_number }})
 
-# Where the jobs run. Setting these repository variables opts into the
-# self-hosted runners on Proxima; unset, or set empty, which an expression
-# reads the same way, every job falls back to a GitHub-hosted image.
-#
-#   task ci:setup
-#
-# Actions has no automatic fallback: a job whose labels match no online runner
-# queues instead of failing. Clearing the variable is what moves the work back.
 on:
   push:
     branches:
@@ -33,7 +25,7 @@ env:
 jobs:
   rust_gate:
     name: Hash the checked sources
-    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-24.04' }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       contents: read
@@ -79,7 +71,7 @@ jobs:
     name: Record the passing checks
     needs: [rust_gate, rust]
     if: needs.rust.result == 'success'
-    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-24.04' }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       contents: read
@@ -95,7 +87,7 @@ jobs:
 
   version:
     name: Assign version
-    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-24.04' }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
       version: ${{ steps.version.outputs.version }}
@@ -141,7 +133,7 @@ jobs:
   build:
     name: Build app
     needs: version
-    runs-on: ${{ vars.MACOS_RUNNER || 'macos-26' }}
+    runs-on: macos-26
     timeout-minutes: 45
     permissions:
       contents: read
@@ -161,17 +153,6 @@ jobs:
 
       - name: Show preinstalled Rust toolchain
         run: rustc --version --verbose
-
-      # Every runner on a machine shares the account's ~/.cargo, and
-      # rust-cache empties its registry sources when a job saves the cache,
-      # under any other job still compiling from them. A Cargo home per
-      # runner keeps the sources a build reads its own; rustup's toolchains
-      # stay shared.
-      - name: Give this runner its own Cargo home
-        run: |
-          home="${RUNNER_WORKSPACE%/*}/cargo-home"
-          mkdir -p "$home"
-          echo "CARGO_HOME=$home" >> "$GITHUB_ENV"
 
       - name: Restore Rust dependencies and release build outputs
         uses: Swatinem/rust-cache@v2
@@ -218,7 +199,7 @@ jobs:
       needs.build.result == 'success' &&
       (needs.rust.result == 'success' ||
        (needs.rust.result == 'skipped' && needs.rust_gate.outputs.passed == 'true'))
-    runs-on: ${{ vars.MACOS_RUNNER || 'macos-26' }}
+    runs-on: macos-26
     timeout-minutes: 15
     environment: production
     permissions:
@@ -441,7 +422,7 @@ jobs:
       !cancelled() &&
       needs.version.result == 'success' &&
       needs.sign.result == 'success'
-    runs-on: ${{ vars.MACOS_RUNNER || 'macos-26' }}
+    runs-on: macos-26
     timeout-minutes: 45
     environment: production
     permissions:
@@ -572,7 +553,7 @@ jobs:
       !cancelled() &&
       needs.version.result == 'success' &&
       needs.notarize.result == 'success'
-    runs-on: ${{ vars.MACOS_RUNNER || 'macos-26' }}
+    runs-on: macos-26
     timeout-minutes: 45
     environment: production
     permissions:
@@ -805,7 +786,7 @@ jobs:
       needs.version.result == 'success' &&
       needs.notarize.result == 'success' &&
       needs.dmg.result == 'success'
-    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-24.04' }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment:
       name: production
@@ -899,7 +880,7 @@ jobs:
       needs.notarize.result == 'success' &&
       needs.dmg.result == 'success' &&
       needs.upload_r2.result == 'success'
-    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-24.04' }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     defaults:
       run:

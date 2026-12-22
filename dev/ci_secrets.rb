@@ -56,14 +56,6 @@ CI_SECRETS = {
 # it is minted fresh on every sync and kept nowhere.
 CI_GENERATED_SECRETS = %w[APPLE_KEYCHAIN_PASSWORD].freeze
 
-# The repository variables that put the workflow on the self-hosted runner.
-# Unset, every job falls back to a GitHub-hosted image; `self-hosted` is a
-# label the runners registered on Proxima carry.
-CI_VARIABLES = {
-  "MACOS_RUNNER" => "self-hosted",
-  "LINUX_RUNNER" => "self-hosted",
-}.freeze
-
 def ci_run(*command, input: nil)
   output = IO.popen(command, "r+", err: [:child, :out]) do |io|
     if input
@@ -200,13 +192,6 @@ def ci_setup
   ci_require_tools("gh")
   puts "configuring #{CI_REPOSITORY}..."
   ci_ensure_environment
-  CI_VARIABLES.each do |name, value|
-    ok, output = ci_run("gh", "variable", "set", name, "--repo", CI_REPOSITORY, "--body", value)
-    abort "could not set variable #{name}:\n#{output}" unless ok
-    puts "  #{name}=#{value}"
-  end
-  puts
-  puts "Register a runner for this repository on Proxima: see dev/releasing.md."
 end
 
 def ci_sync_secrets(dry_run:)

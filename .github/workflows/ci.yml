@@ -18,7 +18,7 @@ permissions:
 jobs:
   changes:
     name: Detect Rust changes
-    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-24.04' }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
       rust: ${{ steps.detect.outputs.rust }}
@@ -91,7 +91,7 @@ jobs:
     name: Build app
     needs: changes
     if: needs.changes.outputs.rust == 'true'
-    runs-on: ${{ vars.MACOS_RUNNER || 'macos-26' }}
+    runs-on: macos-26
     timeout-minutes: 45
     defaults:
       run:
@@ -109,13 +109,6 @@ jobs:
 
       - name: Show preinstalled Rust toolchain
         run: rustc --version --verbose
-
-      # Its own Cargo home; see the test job in rust-checks.yml.
-      - name: Give this runner its own Cargo home
-        run: |
-          home="${RUNNER_WORKSPACE%/*}/cargo-home"
-          mkdir -p "$home"
-          echo "CARGO_HOME=$home" >> "$GITHUB_ENV"
 
       # The cache the release workflow builds from.
       - name: Restore Rust dependencies and release build outputs

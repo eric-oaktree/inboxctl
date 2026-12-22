@@ -27,8 +27,7 @@ it:
 Use **Re-run failed jobs**, not **Re-run all jobs**: stage artifacts stay on
 the run, so a failed notarization starts from the signed app, with no rebuild.
 
-Every job runs on Proxima. Tests and Clippy already exercise the runner's
-shared cache, and the release build reuses it.
+Every job runs on a GitHub-hosted runner.
 
 ## Versions
 
@@ -104,7 +103,7 @@ Rotating one value later is `op item edit "CI Secrets" --vault Inboxctl
 Then, signed in to both `op` and `gh`:
 
 ```sh
-task ci:setup            # production environment, runner variables
+task ci:setup            # production environment
 task ci:secrets          # 1Password -> GitHub environment secrets
 DRY_RUN=1 task ci:secrets  # only check the vault
 ```
@@ -139,55 +138,6 @@ cleanup prunes the shared search list the way the release does.
 Optionally add a required reviewer to the `production` environment under
 **Settings > Environments**: the signing, notarization and disk-image jobs
 wait for approval, the build does not.
-
-### The runner on Proxima
-
-Runner registrations are per repository, so the RACE runners on Proxima do
-not take inboxctl jobs. Register one for this repository, beside them, as
-the account that owns them:
-
-```sh
-token="$(gh api -X POST repos/exlee/inboxctl/actions/runners/registration-token --jq .token)"
-ssh gh-runner@Proxima.local 'bash -s' "$token" < dev/proxima_runner.sh
-```
-
-The script installs the runner into `~/actions-runner-inboxctl`, copies the
-RACE runner's `.path` so jobs find Homebrew ruby, magick, gh and the
-rustup toolchain, and loads it as a **LaunchAgent** with `svc.sh`, no sudo.
-`gh api repos/exlee/inboxctl/actions/runners` should then list it online.
-
-A LaunchAgent, not a LaunchDaemon, because codesigning cannot work under a
-daemon. A daemon has no user security session, so `security` and `codesign`
-resolve identities against the system keychain search list, while a keychain
-the job creates is written to the user domain that nothing in that session
-reads; `codesign --keychain` does not override it. The signature of the
-fault is `0 identities found` from the search list and `1 valid identities
-found` from the same keychain named explicitly. **Actions > Signing canary**
-prints both, which is the quickest way to tell whether a runner is set up
-right.
-
-The cost is that a LaunchAgent runs only while its user is logged in, and
-FileVault disables automatic login entirely, so **Automatically log in as**
-is not available on Proxima. FileVault also means a password is typed at
-every cold boot, and that entry is a login: enable the runner account for
-FileVault (`sudo fdesetup add -usertoadd gh-runner`) and open the disk as
-that account, and the runner returns with the machine. Failing that, log in
-as it at the login window after each boot.
-
-`security list-keychains`, run from a shell in that session over Screen
-Sharing or the console, must name a keychain under the runner account's
-home. Only `/Library/Keychains/System.keychain` means there is no user
-session, and no keychain the workflow builds will be visible to `codesign`.
-
-`task ci:setup` sets `MACOS_RUNNER` and `LINUX_RUNNER` to `self-hosted`,
-which is what puts every job on it. Clearing those variables moves the work
-back to GitHub-hosted images; Actions has no automatic fallback, and a job
-whose labels match no online runner queues instead of failing.
-
-What the workflow needs from that machine: Xcode command line tools for
-`codesign`, `notarytool`, `stapler` and `hdiutil`; a rustup toolchain; ruby.
-The jobs install Task themselves. The release never needs a login session; the
-disk image ships with Finder's default window for that reason.
 
 ## Day-to-day release
 
