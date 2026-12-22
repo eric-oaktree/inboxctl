@@ -208,6 +208,31 @@ pub fn is_refusal(error: &(dyn Error + 'static)) -> bool {
     matches!(error.downcast_ref::<imap::Error>(), Some(imap::Error::No(_) | imap::Error::Bad(_)))
 }
 
+/// Logs out, counting a bare `* BYE` as the end of the conversation.
+///
+/// RFC 3501 ends a logout with an untagged BYE and a tagged OK, and some
+/// servers (Proton Mail Bridge among them) send the BYE without its text
+/// and close the connection. The crate's parser refuses that line, so the
+/// logout reports a parse error after the server has already finished
+/// with the session; nothing is left to do but close the socket.
+pub fn logout(session: &mut ImapSession) -> Result<(), Box<dyn Error>> {
+    match session.logout() {
+        Ok(()) => Ok(()),
+        Err(error) if is_bare_bye(&error) => Ok(()),
+        Err(error) => Err(error.into()),
+    }
+}
+
+fn is_bare_bye(error: &imap::Error) -> bool {
+    use imap::error::ParseError;
+    match error {
+        imap::Error::Parse(ParseError::Invalid(bytes)) => {
+            bytes.split(|byte| *byte == b'\n').any(|line| line.trim_ascii() == b"* BYE")
+        }
+        _ => false,
+    }
+}
+
 /// Requests server-pushed change notifications for the selected mailbox and
 /// every other mailbox in the user's personal namespace. Call only when the
 /// server advertises the RFC 5465 `NOTIFY` capability.

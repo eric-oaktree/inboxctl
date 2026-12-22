@@ -537,7 +537,7 @@ fn dial(account: &Account, half: &str) -> Result<String, Box<dyn std::error::Err
         ("incoming", _) => {
             let mut session = imap_client::connect(account)?;
             let folders = session.list(None, Some("*"))?.len();
-            session.logout()?;
+            imap_client::logout(&mut session)?;
             Ok(inboxctl::labels::count(folders, "folder", "folders"))
         }
         _ => {
@@ -634,7 +634,7 @@ fn sync() -> Result<(), Box<dyn std::error::Error>> {
         _ => {
             let mut session = imap_client::connect(account)?;
             let summary = sync::sync_all_folders(&mut store, account, &mut session)?;
-            session.logout()?;
+            imap_client::logout(&mut session)?;
             summary
         }
     };
