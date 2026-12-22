@@ -322,7 +322,7 @@ impl ApplicationHandler<UserEvent> for App {
                 self.input.modifiers = modifiers;
             }
             WindowEvent::Focused(true) => self.focus_moved(),
-            WindowEvent::KeyboardInput { event, .. }
+            WindowEvent::KeyboardInput { event, is_synthetic: false, .. }
                 if event.state == ElementState::Pressed =>
             {
                 if let Err(error) = self.key_pressed(event_loop, &event) {

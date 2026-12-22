@@ -803,7 +803,7 @@ fn slow_query_text(&self) -> String {
                     self.follow_composer_focus(at);
                 }
             }
-            WindowEvent::KeyboardInput { event, .. }
+            WindowEvent::KeyboardInput { event, is_synthetic: false, .. }
                 if event.state == ElementState::Pressed =>
             {
                 if let Err(error) = self.aux_key(window_id, &event) {
