@@ -122,9 +122,17 @@ raw-window-handle = { version = "0.6", optional = true }
 # Reading the keyboard layout (`src/gui/macos/keys.rs`). The crate is
 # already in the tree under native-tls, so this adds no dependency.
 core-foundation = "0.10"
-# `posix_spawn` with responsibility disclaimed, for the credential command
-# (`src/command.rs`). Already in the tree under std's dependents.
+
+# Killing a credential command that runs too long and, on macOS,
+# `posix_spawn` with responsibility disclaimed (`src/command.rs`). Already
+# in the tree under std's dependents.
+[target.'cfg(unix)'.dependencies]
 libc = "0.2"
+
+# OpenSSL is linked in, so one binary runs on every distribution whatever
+# version of the library it carries.
+[target.'cfg(target_os = "linux")'.dependencies]
+native-tls = { version = "0.2.18", features = ["vendored"] }
 
 # Only the window binary needs the window; the sidecar CLI and the benchmark
 # harness build against the default-features-off library.

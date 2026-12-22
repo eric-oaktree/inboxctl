@@ -135,3 +135,71 @@ jobs:
           path: dist/inboxctl.dmg
           compression-level: 0
           if-no-files-found: error
+
+  linux:
+    name: Build for Linux
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      TARGET: x86_64-unknown-linux-gnu
+      # The glibc of Debian 11 and Ubuntu 20.04. Zig links against this
+      # version whatever the runner has.
+      GLIBC: "2.31"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out inboxctl
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Show preinstalled Rust toolchain
+        run: rustc --version --verbose
+
+      - name: Restore Rust dependencies and release build outputs
+        uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: inboxctl
+          key: linux
+          cache-bin: false
+
+      - name: Install Zig and cargo-zigbuild
+        run: |
+          python3 -m venv "$RUNNER_TEMP/zig"
+          "$RUNNER_TEMP/zig/bin/pip" install --quiet cargo-zigbuild==0.25.1 ziglang==0.17.1
+          echo "$RUNNER_TEMP/zig/bin" >> "$GITHUB_PATH"
+
+      - name: Build
+        run: cargo zigbuild --release --locked --bin inboxctl --bin inboxctl-cli --target "$TARGET.$GLIBC"
+
+      - name: Check the glibc version the binaries need
+        run: |
+          for binary in inboxctl inboxctl-cli; do
+            newest="$(objdump -T "target/$TARGET/release/$binary" | grep -oE 'GLIBC_[0-9.]+' | cut -d _ -f 2 | sort -uV | tail -n 1)"
+            echo "$binary needs glibc $newest"
+            [[ "$(printf '%s\n' "$newest" "$GLIBC" | sort -V | tail -n 1)" == "$GLIBC" ]]
+            readelf -d "target/$TARGET/release/$binary" | grep NEEDED
+          done
+
+      # Without a command the tool prints its usage and exits with 2.
+      - name: Start the command-line tool
+        run: |
+          status=0
+          "target/$TARGET/release/inboxctl-cli" || status=$?
+          [[ $status -eq 2 ]]
+
+      - name: Pack
+        run: |
+          mkdir -p dist
+          tar -C "target/$TARGET/release" -czf dist/inboxctl-linux-x86_64.tar.gz inboxctl inboxctl-cli
+
+      - name: Save archive
+        uses: actions/upload-artifact@v7
+        with:
+          name: inboxctl-linux-x86_64
+          path: dist/inboxctl-linux-x86_64.tar.gz
+          compression-level: 0
+          if-no-files-found: error
