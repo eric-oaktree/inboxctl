@@ -389,15 +389,4 @@ impl ComposeState {
             view.set_visible(false);
         }
     }
-
-    /// Asks WebKit for a picture of the preview, and hands over the one
-    /// it gave. A recording is the canvas and this view floats above it,
-    /// so without the picture a take that writes Markdown records an
-    /// empty half. See `App::refresh_recording_stills`.
-    #[cfg(demo)]
-    pub fn capture_preview_still(&self, window: &std::sync::Arc<winit::window::Window>) {
-        if let Some(view) = &self.rendered.view {
-            view.capture_still(window);
-        }
-    }
 }

@@ -74,13 +74,6 @@ pub struct HtmlView {
     /// `capture_still` — WebKit answers on this same thread — and read
     /// by the frame that draws it.
     still: Rc<RefCell<Option<Rc<Still>>>>,
-    /// Whether a load leaves the last picture standing. The reader's pane
-    /// takes a new page when the message changes, and a picture of the
-    /// message before it is worth nothing; the composer's preview takes a
-    /// new page on every keystroke, and the one before it is the same
-    /// page a character shorter, which is what a recording wants to draw
-    /// while the writer types.
-    keeps_still: bool,
 }
 
 impl HtmlView {
@@ -146,7 +139,6 @@ impl HtmlView {
             selection: Rc::new(RefCell::new(String::new())),
             selection_monitor: None,
             still: Rc::new(RefCell::new(None)),
-            keeps_still: false,
         })
     }
 
@@ -205,7 +197,6 @@ impl HtmlView {
         unsafe { configuration.setAfterScreenUpdates(false) };
         let store = Rc::clone(&self.still);
         let window = Arc::clone(window);
-        let keeps = self.keeps_still;
         let handler = RcBlock::new(move |image: *mut NSImage, _error: *mut NSError| {
             let Some(image) = (unsafe { image.as_ref() }) else {
                 return;
@@ -213,14 +204,6 @@ impl HtmlView {
             let Some(still) = still_pixels(image, scale) else {
                 return;
             };
-            // A page part-way through a load pictures as one flat color.
-            // For a view that keeps its picture between loads that is
-            // most snapshots taken while somebody types, and storing them
-            // would blink the pane between the document and an empty
-            // sheet; the picture already held is the better answer.
-            if keeps && store.borrow().is_some() && is_flat(&still) {
-                return;
-            }
             *store.borrow_mut() = Some(Rc::new(still));
             window.request_redraw();
         });
@@ -243,12 +226,6 @@ impl HtmlView {
         self.still.borrow_mut().take();
     }
 
-    /// Keeps the last picture through a load, for a view whose pages are
-    /// versions of one document.
-    pub fn keep_still_across_loads(&mut self) {
-        self.keeps_still = true;
-    }
-
     pub fn load(&mut self, id: i64, html: &str, blocking: Blocking) {
         if self.loaded_for == Some((id, blocking)) {
             return;
@@ -256,9 +233,7 @@ impl HtmlView {
         // The selection and the still both belonged to the page being
         // replaced.
         self.selection.borrow_mut().clear();
-        if !self.keeps_still {
-            self.clear_still();
-        }
+        self.clear_still();
         self.loaded_for = Some((id, blocking));
         self.committed.store(false, Ordering::Relaxed);
         let page = html_page(html, blocking);
@@ -409,32 +384,6 @@ fn detach(parent: &NSView, webview: &WKWebView) {
 /// be eight bits a sample, four samples a pixel, unpadded. Drawing it
 /// at `scale` also takes the picture at the resolution the pane is
 /// drawn at instead of at point size.
-/// How many rows and columns [`is_flat`] reads: the grid it makes spans
-/// the picture, corner to corner.
-const FLAT_SAMPLES: usize = 24;
-
-/// Whether a picture is one color all over, which is what a page that has
-/// not painted yet comes back as. Read over a grid instead of every pixel:
-/// a page with anything on it fails within a few samples, and a blank one
-/// costs a few hundred reads.
-fn is_flat(still: &Still) -> bool {
-    let Some(first) = still.rgba.get(0..4) else { return true };
-    if still.width == 0 || still.height == 0 {
-        return true;
-    }
-    let span = |index: usize, size: usize| index * (size - 1) / (FLAT_SAMPLES - 1);
-    for row in 0..FLAT_SAMPLES {
-        for column in 0..FLAT_SAMPLES {
-            let at = (span(row, still.height) * still.width + span(column, still.width)) * 4;
-            let Some(pixel) = still.rgba.get(at..at + 4) else { continue };
-            if pixel != first {
-                return false;
-            }
-        }
-    }
-    true
-}
-
 fn still_pixels(image: &NSImage, scale: f64) -> Option<Still> {
     let size = image.size();
     let width = (size.width * scale).round() as usize;
@@ -763,38 +712,5 @@ impl NavigationDelegate {
     ) -> Retained<Self> {
         let this = Self::alloc(mtm).set_ivars(DelegateIvars { committed, follow, linked_part, window });
         unsafe { msg_send![super(this), init] }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn still(width: usize, height: usize, fill: u8) -> Still {
-        Still { width, height, rgba: vec![fill; width * height * 4] }
-    }
-
-    /// A page that has not painted comes back one color all over, and a
-    /// take drawing the picture it already has beats blinking to that.
-    #[test]
-    fn a_picture_of_one_color_is_read_as_a_page_that_has_not_painted() {
-        assert!(is_flat(&still(64, 48, 255)));
-        assert!(is_flat(&still(1, 1, 0)));
-        assert!(is_flat(&Still { width: 0, height: 0, rgba: Vec::new() }));
-    }
-
-    /// Anything drawn on the page, wherever it falls on the grid this
-    /// reads over.
-    #[test]
-    fn a_picture_with_anything_on_it_is_kept() {
-        let mut page = still(64, 48, 255);
-        let at = (30 * 64 + 30) * 4;
-        page.rgba[at..at + 4].copy_from_slice(&[10, 20, 30, 255]);
-        assert!(!is_flat(&page));
-
-        let mut wide = still(1200, 900, 255);
-        let corner = (899 * 1200 + 1199) * 4;
-        wide.rgba[corner..corner + 4].copy_from_slice(&[0, 0, 0, 255]);
-        assert!(!is_flat(&wide), "the grid reaches the far corner");
     }
 }

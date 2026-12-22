@@ -327,12 +327,7 @@ impl App {
         let editor = EditorView::new(String::new(), &body).with_bindings(&self.config.editor_choice()).frameless();
         let id = self.open_aux(event_loop, AuxKind::Compose, lb::WINDOW_NEW_MESSAGE, editor)?;
         let aux = self.aux.get_mut(&id).expect("just inserted");
-        let mut preview = webview::HtmlView::new(&aux.window);
-        // Its pages are one document a keystroke apart, so a recording
-        // draws the last picture while the next one is being made.
-        if let Some(view) = &mut preview {
-            view.keep_still_across_loads();
-        }
+        let preview = webview::HtmlView::new(&aux.window);
         let mut compose = self.new_composer(preview, identity);
         if let Some(draft) = draft {
             compose.apply(draft);
@@ -361,10 +356,7 @@ impl App {
         }
         let body = draft.as_ref().map(|draft| draft.body.clone()).unwrap_or_default();
         let mut editor = EditorView::new(String::new(), &body).with_bindings(&self.config.editor_choice()).frameless();
-        let mut preview = self.surface.window.as_ref().and_then(webview::HtmlView::new);
-        if let Some(view) = &mut preview {
-            view.keep_still_across_loads();
-        }
+        let preview = self.surface.window.as_ref().and_then(webview::HtmlView::new);
         let mut state = self.new_composer(preview, identity);
         if let Some(draft) = draft {
             state.apply(draft);

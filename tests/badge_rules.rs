@@ -329,8 +329,7 @@ fn a_dot_goes_out_when_only_trashed_mail_matches() {
 }
 
 /// A rule naming no place is drawn in both, so a colored count reaches the
-/// sidebar without the word `folder` in it. This is the line the demo film
-/// opens with.
+/// sidebar without the word `folder` in it.
 #[test]
 fn a_count_naming_no_place_paints_the_sidebar_too() {
     let store = stocked_store("badge-count-both-places");

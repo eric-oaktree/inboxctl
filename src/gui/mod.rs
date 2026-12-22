@@ -29,12 +29,8 @@ mod menu;
 mod message_details;
 mod slow_query_log;
 mod open_panel;
-#[cfg(demo)]
-mod overlay;
 mod panes;
 mod present;
-#[cfg(demo)]
-mod recorder;
 pub(crate) mod reply;
 mod scope;
 mod settle;
@@ -153,7 +149,7 @@ fn apply_theme(name: &str) {
 }
 
 /// Opens the window. `activate` is false for a run that must not take the
-/// desktop's focus, such as a recording driven over the control socket.
+/// desktop's focus, such as a run started by a script.
 pub fn run(config: Config, activate: bool) -> Result<(), Box<dyn Error>> {
     clipboard::install_platform();
     crate::shared::widgets::style::install(theme::widget_style);

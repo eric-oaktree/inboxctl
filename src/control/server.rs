@@ -2,8 +2,8 @@
 //!
 //! One thread accepts connections; each connection gets a thread of its
 //! own that reads requests, runs them, and writes an answer per request.
-//! The pauses a script asks for are taken on that thread, so a demo that
-//! types slowly costs the window nothing between keystrokes.
+//! The pauses a script asks for are taken on that thread, so a script that
+//! waits costs the window nothing.
 
 use std::error::Error;
 use std::fs;
@@ -102,8 +102,8 @@ pub fn run(request: Request, dispatch: &Dispatch) -> Response {
                 match receiver.recv() {
                     Ok(Ok(value)) => {
                         // A step that has nothing to say leaves the answer
-                        // to the step that did, so `send-keys` reports the
-                        // press it ended on instead of a run of nulls.
+                        // to the step that did, so `mcp` reports its reply
+                        // instead of a null.
                         if !value.is_null() {
                             result = value;
                         }

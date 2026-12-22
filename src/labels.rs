@@ -1570,10 +1570,6 @@ pub fn warning_codes_not_offered(p0: impl std::fmt::Display) -> String {
         format!("link {url} names nothing inboxctl opens")
     }
 
-    pub fn not_installed_recording_as_png_frames(p0: impl std::fmt::Display, p1: impl std::fmt::Display) -> String {
-        format!("{p0} is not installed; recording to {p1} as PNG frames")
-    }
-
     pub fn stall_held_window_ms(p0: impl std::fmt::Display, p1: impl std::fmt::Display) -> String {
         format!("stall: {p0} held the window for {p1:.0}ms")
     }
@@ -2016,10 +2012,6 @@ pub mod cli {
     pub fn store_path_already_fixed_at(p0: impl std::fmt::Display) -> String {
         format!("store path fixed at {p0}")
     }
-    pub fn works_window_which_only_demo_build(p0: impl std::fmt::Display) -> String {
-        format!("`{p0}` needs a demo build: `task demo:build`")
-    }
-
     pub fn not_duration(p0: impl std::fmt::Display) -> String {
         format!("`{p0}` is not a duration")
     }

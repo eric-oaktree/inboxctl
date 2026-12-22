@@ -29,7 +29,7 @@ use crate::shared::widgets::focus;
 use super::draw::{Canvas, Rect};
 use super::font::TextRenderer;
 use super::layout::{SPLITTER_GRAB_POINTS, SPLITTER_POINTS};
-use super::webview::{Blocking, HtmlView, Still};
+use super::webview::{Blocking, HtmlView};
 use super::keys::{KeyFlow, KeyPress};
 use super::widgets::completion::{Candidate, CompletionAction, Completions, Offer};
 use super::widgets::confirm::{Confirm, ConfirmAction, ConfirmChoice, ConfirmClick};
@@ -594,10 +594,6 @@ impl ComposeState {
     /// What the Send box reads, which is also what it is sized to.
     pub fn send_label(&self) -> &'static str {
         if self.sending { SENDING_LABEL } else { SEND_LABEL }
-    }
-
-    pub fn preview_still(&self) -> Option<std::rc::Rc<Still>> {
-        self.rendered.view.as_ref().and_then(HtmlView::still)
     }
 
     /// The preview document: the page the body renders to, with every

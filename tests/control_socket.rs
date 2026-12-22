@@ -29,8 +29,6 @@ fn window() -> (Dispatch, Arc<Mutex<Vec<String>>>) {
             Action::Ping => envelope.reply.ok(serde_json::json!("pong")),
             Action::Status => envelope.reply.ok(serde_json::json!({ "rows": 7 })),
             Action::MailChanged => envelope.reply.done(),
-            #[cfg(demo)]
-            Action::Demo(_) => envelope.reply.done(),
         }
         true
     });
@@ -138,53 +136,6 @@ fn a_script_pauses_without_holding_the_window() {
     assert!(held.join().expect("the waiting request finished").ok);
     // The pause never reached the window.
     assert_eq!(asked.load(Ordering::Relaxed), 1);
-
-    let _ = std::fs::remove_file(&path);
-}
-
-/// A typed line reaches the window as one run, and the window paces it.
-///
-/// Asking for one press at a time would put a round trip and a painted
-/// frame between every two characters, and the frame is what a line then
-/// plays at instead of the speed it was written at.
-#[cfg(demo)]
-#[test]
-fn a_demo_build_types_a_line_as_one_run_of_presses() {
-    let path = socket("types");
-    let (dispatch, seen) = window();
-    inboxctl::control::server::serve(&path, dispatch).expect("listens");
-
-    let mut client = Client::connect(&path).expect("connects");
-    let typed = client
-        .send("type", &["hi there".to_string()])
-        .expect("answers");
-    assert!(typed.ok, "{typed:?}");
-    let asked = seen.lock().expect("lock");
-    assert_eq!(asked.len(), 1, "one line, one run: {asked:?}");
-    // Every character of the line is in it.
-    assert_eq!(
-        asked[0].matches("KeySpec").count(),
-        "hi there".chars().count(),
-        "{:?}",
-        asked[0]
-    );
-
-    drop(asked);
-    let _ = std::fs::remove_file(&path);
-}
-
-#[cfg(not(demo))]
-#[test]
-fn a_release_build_refuses_to_work_the_window_and_names_the_build_that_would() {
-    let path = socket("release");
-    let (dispatch, seen) = window();
-    inboxctl::control::server::serve(&path, dispatch).expect("listens");
-
-    let mut client = Client::connect(&path).expect("connects");
-    let refused = client.send("send_keys", &["m".to_string()]).expect("answers");
-    assert!(!refused.ok);
-    assert!(refused.error.expect("a reason").contains("demo"));
-    assert!(seen.lock().expect("lock").is_empty());
 
     let _ = std::fs::remove_file(&path);
 }

@@ -198,10 +198,7 @@ touch /tmp/shots/now.request        # /tmp/shots/now.png appears beside it
 ```
 
 It saves what the window rasterizes, which is every pane and modal, and not
-what AppKit composites over it: the menu bar, and the WebKit view except
-while a take is recording. A running take asks WebKit for a picture of the
-HTML pane a dozen times a second and draws it into the frame where the view
-stands, so a recording carries the message itself.
+what AppKit composites over it: the menu bar and the WebKit view.
 
 One thing Proxima cannot answer: with 17 GB of RAM against a 2.5 GB store,
 the mailbox is entirely in the page cache after the first read, and dropping

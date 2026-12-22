@@ -46,9 +46,8 @@ pub fn open_external(url: &str) {
 /// A newly launched GUI must become the active macOS application, including
 /// switching to the Space containing its window when started elsewhere.
 ///
-/// A recording run asks for the opposite. It drives the window over the
-/// control socket rather than the keyboard, so it needs no focus, and
-/// taking it would pull the desktop away from whoever started the take.
+/// A run a script starts asks for the opposite: it needs no focus, and
+/// taking it would pull the desktop away from whoever is working there.
 /// The accessory policy shows the window and leaves the active application
 /// where it was, and keeps the run out of the Dock and the app switcher.
 pub fn activate_on_launch<T>(builder: &mut EventLoopBuilder<T>, activate: bool) {

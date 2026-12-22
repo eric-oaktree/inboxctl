@@ -40,8 +40,6 @@ pub(crate) use sidebar::*;
 pub(crate) use state_files::*;
 pub(crate) use composer::*;
 pub(crate) use message::*;
-#[cfg(demo)]
-pub(crate) use remote::*;
 pub(crate) use settings::*;
 
 pub(crate) fn unix_now() -> i64 {
@@ -88,7 +86,7 @@ pub(crate) struct Surface {
     /// Answered after the frame reaches the screen rather than when the
     /// request arrives, so what lands in the file is a frame the window
     /// actually showed.
-    pub(crate) capture_to: Option<Capture>,
+    pub(crate) capture_to: Option<PathBuf>,
 }
 
 /// The message list: what it shows, the search over it, and the reads it is owed.
@@ -178,17 +176,6 @@ pub(crate) struct App {
     /// The handlers can't return errors; the first one stops the loop and
     /// is surfaced after `run_app` returns.
     pub(crate) error: Option<Box<dyn Error>>,
-    #[cfg(demo)]
-    pub(crate) demo: Demo,
-}
-
-/// A frame somebody asked to have written out, and whoever is waiting on
-/// it. The benchmark's file watcher waits by watching the directory and
-/// leaves the reply empty; the control socket holds its connection open
-/// until the frame is on screen and takes the answer here.
-pub(crate) struct Capture {
-    pub(crate) path: PathBuf,
-    pub(crate) reply: Option<control::Reply>,
 }
 
 /// The windows owed a frame.
@@ -402,8 +389,6 @@ impl App {
                 dirty: false,
             },
             error: None,
-            #[cfg(demo)]
-            demo: Demo::default(),
         })
     }
 

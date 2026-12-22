@@ -528,41 +528,6 @@ tasks:
         cd inboxctl-editor-tests && cargo test --lib editor_backend --
         --include-ignored --skip live_typing_latency --test-threads=1'
 
-  # * The demo video
-  #
-  # Recording drives a real window and reads the screen, so it runs on a
-  # desktop session, never over ssh. See dev/demo/features/README.md.
-
-  demo:build:
-    desc: Build the binaries the demo takes drive
-    cmds:
-      # Inline: a task's `env:` would lose to RUSTFLAGS set in the shell.
-      - RUSTFLAGS='--cfg demo' cargo build --profile demo{{.BIN_FLAGS}}
-
-  demo:full:
-    desc: Record every chapter and cut them to assets/KetsaAdvantageSpots.mp3 (OUT, MUSIC, RESUME=1)
-    aliases: [demo]
-    vars:
-      OUT: '{{.OUT | default (printf "%s/demo" .DIST)}}'
-      STORE: '{{.DEMO_SOURCE | default (printf "%s/demo" .HOME)}}'
-      RESUME: '{{.RESUME | default "0"}}'
-    env:
-      DEMO_SOURCE: '{{.STORE}}'
-    preconditions:
-      - sh: test -f {{shellQuote .STORE}}/mail.db
-        msg: >-
-          no demo store at {{.STORE}}; build one with `OUT={{.STORE}} rake generate`
-          in ../inboxctl-generator, or point DEMO_SOURCE at another bundle
-    cmds:
-      - task: demo:build
-      # RESUME=1 replays the chapters already in OUT to restore the
-      # application state, then records the rest.
-      - >-
-        ruby dev/demo_features.rb all --out {{shellQuote .OUT}}
-        {{if .MUSIC}}--music {{shellQuote .MUSIC}}{{end}}
-        {{if ne .RESUME "0"}}--resume{{end}}
-      - echo {{shellQuote .OUT}}/compilation.mp4
-
   # * GitHub setup
   #
   # OP_VAULT, OP_ITEM, GH_REPOSITORY and GH_ENVIRONMENT override the defaults

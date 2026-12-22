@@ -202,16 +202,10 @@ fn main() {
 
 /// Whether a command is answered by a running window. The rest are
 /// answered by the store on disk.
-///
-/// The demo vocabulary counts whatever this build is: a release binary
-/// that recognises `screenshot` can say which build takes one, where a
-/// binary that had never heard the word could only say it is not a
-/// command.
 fn is_control_command(name: &str) -> bool {
     let name = control::command::normalize(name);
     name == "wait-for-start"
         || control::command::COMMANDS.iter().any(|c| c.name == name)
-        || control::command::DEMO_COMMANDS.iter().any(|c| c.name == name)
 }
 
 /// Runs one command against the window on the control socket and prints
@@ -222,11 +216,6 @@ fn control_command(
     args: &[String],
 ) -> Result<(), Box<dyn std::error::Error>> {
     let name = control::command::normalize(&name);
-    #[cfg(not(demo))]
-    if control::command::DEMO_COMMANDS.iter().any(|c| c.name == name) {
-        return Err(inboxctl::labels::cli::works_window_which_only_demo_build(&name)
-        .into());
-    }
     // Without `--sock`, the window opened the socket the configuration
     // names, so that is the one to knock on.
     let path = match socket {
@@ -338,7 +327,7 @@ fn usage() {
     eprintln!();
     eprintln!("{}", inboxctl::labels::cli::REMOTE_COMMANDS_ANSWERED_BY_RUNNING_WINDOW);
     remote_line("wait-for-start", inboxctl::labels::cli::WAIT_UNTIL_WINDOW_ANSWERS_S_UNLESS);
-    for command in control::command::commands() {
+    for command in control::command::COMMANDS {
         let name = if command.args.is_empty() {
             command.name.to_string()
         } else {

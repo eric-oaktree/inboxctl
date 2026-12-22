@@ -25,46 +25,8 @@ impl App {
         }
     }
 
-    /// Whether a take is being recorded. Only a demo build records, and
-    /// only that build pays for the pictures a recording needs.
-    pub(crate) fn recording(&self) -> bool {
-        #[cfg(demo)]
-        {
-            self.demo.recorder.is_some()
-        }
-        #[cfg(not(demo))]
-        {
-            false
-        }
-    }
-
-    /// Asks WebKit for fresh pictures of what a take has on screen, no
-    /// oftener than [`HTML_STILL_INTERVAL`]: a snapshot of a pane this
-    /// size costs more than a frame does, and a page scrolling under it
-    /// stays readable at a dozen a second.
-    #[cfg(demo)]
-    pub(crate) fn refresh_recording_stills(&mut self) {
-        let now = Instant::now();
-        if !html_still_due(self.demo.html_still_at, now) {
-            return;
-        }
-        self.demo.html_still_at = Some(now);
-        let Some(window) = self.surface.window.clone() else { return };
-        // Both views a take can have on screen: the message pane, and the
-        // preview beside a composer writing Markdown.
-        if let Some(view) = &self.reader.html.view {
-            view.capture_still(&window);
-        }
-        if let Some(composer) = &self.reader.compose {
-            composer.state.capture_preview_still(&window);
-        }
-        // The pictures arrive from WebKit later; the frame they reach is
-        // the next one, which this asks for.
-        self.request_redraw();
-    }
-
     pub(crate) fn capture_frame(&mut self, path: PathBuf) {
-        self.surface.capture_to = Some(Capture { path, reply: None });
+        self.surface.capture_to = Some(path);
         self.request_redraw();
     }
 
@@ -133,10 +95,6 @@ impl App {
         }
         let _watch = stall::watch("painting a frame");
         let metrics = self.metrics();
-        // Read before the panes borrow their halves of the window: the
-        // views that float above the canvas are drawn as pictures while a
-        // take runs.
-        let recording = self.recording();
         let (width, height) = self.frame_size();
         self.text.begin_capture();
         self.surface.canvas.fill(style().window_bg);
@@ -224,20 +182,6 @@ impl App {
                             preview,
                             self.surface.scale,
                         );
-                        // The same trade the message pane makes: the
-                        // recorder saves the canvas, and this view is
-                        // composited over it.
-                        if recording
-                            && let (Some(rect), Some(still)) =
-                                (preview, composer.state.preview_still())
-                            {
-                                self.surface.canvas.draw_rgba(
-                                    rect,
-                                    &still.rgba,
-                                    still.width,
-                                    still.height,
-                                );
-                            }
                     }
                 }
                 Content::Dynamic(Dynamic::Links) => {
@@ -261,18 +205,6 @@ impl App {
             let rect = html_rect.take();
             let still = self.reader.html.view.as_ref().and_then(webview::HtmlView::still);
             if let (Some(rect), Some(still)) = (rect, still) {
-                self.surface.canvas.draw_rgba(rect, &still.rgba, still.width, still.height);
-            }
-        } else if recording {
-            // A recording is the canvas, and the native view is composited
-            // over the canvas by the window server: a frame taken while an
-            // HTML body is on screen has an empty pane where the message
-            // was. The still WebKit hands over is drawn into the frame in
-            // its place, and the live view stays up, both because the two
-            // agree on screen and because WebKit will not picture a view
-            // it has hidden.
-            let still = self.reader.html.view.as_ref().and_then(webview::HtmlView::still);
-            if let (Some(rect), Some(still)) = (html_rect, still) {
                 self.surface.canvas.draw_rgba(rect, &still.rgba, still.width, still.height);
             }
         } else if let Some(view) = &self.reader.html.view {
@@ -324,18 +256,6 @@ impl App {
         // Over everything the frame drew, since it selects across panes.
         self.input.selection.captured(&mut self.text);
         self.input.selection.draw(&mut self.surface.canvas, &self.text);
-        // Over even that: what the frame shows is the window, and what a
-        // scripted press left on it is a note about the window.
-        #[cfg(demo)]
-        {
-            self.demo.overlay.draw(
-                &mut self.surface.canvas,
-                &mut self.text,
-                &metrics,
-                window,
-                Instant::now(),
-            );
-        }
         if let Some(presenter) = &mut self.surface.presenter {
             presenter.present(
                 &self.surface.canvas.pixels,
@@ -345,36 +265,14 @@ impl App {
         }
         // After the frame is on screen, so the file holds a frame that was
         // shown rather than one that was merely painted.
-        if let Some(capture) = self.surface.capture_to.take() {
-            let written = self.surface.canvas.save_png(&capture.path);
-            match &written {
-                Ok(()) => crate::debug_log!("{}", crate::labels::diagnostics::saved_x_frame(self.surface.canvas.width, self.surface.canvas.height, capture.path.display())),
-                Err(error) => crate::debug_log!("{}", crate::labels::diagnostics::saving_frame_failed(capture.path.display(), error)),
-            }
-            if let Some(reply) = capture.reply {
-                match written {
-                    Ok(()) => reply.ok(serde_json::json!({
-                        "path": capture.path.display().to_string(),
-                        "width": self.surface.canvas.width,
-                        "height": self.surface.canvas.height,
-                    })),
-                    Err(error) => reply.failed(error.to_string()),
-                }
+        if let Some(path) = self.surface.capture_to.take() {
+            match self.surface.canvas.save_png(&path) {
+                Ok(()) => crate::debug_log!("{}", crate::labels::diagnostics::saved_x_frame(self.surface.canvas.width, self.surface.canvas.height, path.display())),
+                Err(error) => crate::debug_log!("{}", crate::labels::diagnostics::saving_frame_failed(path.display(), error)),
             }
         }
         Ok(())
     }
-}
-
-/// How often a running take asks WebKit for a picture of the HTML pane.
-/// A snapshot of a full-height pane costs more than a frame does, and a
-/// page scrolling under it stays readable at a dozen a second.
-#[cfg(any(demo, test))]
-pub(crate) const HTML_STILL_INTERVAL: Duration = Duration::from_millis(80);
-
-#[cfg(any(demo, test))]
-pub(crate) fn html_still_due(last: Option<Instant>, now: Instant) -> bool {
-    last.is_none_or(|at| now.duration_since(at) >= HTML_STILL_INTERVAL)
 }
 
 /// How long the selection must sit on an HTML message before its page is
@@ -393,19 +291,3 @@ pub(crate) const HTML_COMMIT_POLL: Duration = Duration::from_millis(16);
 /// are asked for their rects before anything checks whether they are on
 /// screen, and a rect of no size takes no click and draws nothing.
 pub(crate) const NO_ROOM: draw::Rect = draw::Rect { x: 0.0, y: 0.0, w: 0.0, h: 0.0 };
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// A take asks for the first picture of a page at once and the next
-    /// one an interval later: without the interval the snapshot would run
-    /// every frame, and it costs more than a frame does.
-    #[test]
-    fn a_running_take_pictures_the_html_pane_on_an_interval() {
-        let now = Instant::now();
-        assert!(html_still_due(None, now), "the first frame of a page");
-        assert!(!html_still_due(Some(now), now + HTML_STILL_INTERVAL / 2));
-        assert!(html_still_due(Some(now), now + HTML_STILL_INTERVAL));
-    }
-}

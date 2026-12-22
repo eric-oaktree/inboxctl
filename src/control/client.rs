@@ -48,7 +48,7 @@ impl Client {
 
 /// Waits until the window at `path` answers, or until `timeout` runs out.
 ///
-/// A demo script starts the window and its first command in the same
+/// A script starts the window and its first command in the same
 /// breath; this is what makes the second one wait for the first. The
 /// socket appears before the window is drawn, so what is waited for is the
 /// answer it gives, and never the file.

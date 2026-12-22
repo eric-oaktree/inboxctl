@@ -80,7 +80,7 @@ fn joined(arg: &str) -> Option<(&str, &str)> {
 
 /// Points the configuration, the state and the cache at `home`.
 ///
-/// A demo needs a whole instance somewhere disposable: its own accounts,
+/// A script needs a whole instance somewhere disposable: its own accounts,
 /// its own folder tree, its own window geometry. Setting the directories
 /// the program already reads is what does that; a second path for every
 /// file would be the other way, and a worse one.
@@ -173,7 +173,7 @@ fn main() {
             std::process::exit(1);
         }
     };
-    // The command line is the louder of the two: a demo names its own
+    // The command line is the louder of the two: a script names its own
     // socket so that it never reaches the window a reader has open.
     if let Some(socket) = options.socket {
         config.remote.enabled = !socket.is_empty();
@@ -216,14 +216,14 @@ mod tests {
 
     #[test]
     fn a_selected_store_is_offline_unless_the_command_line_insists() {
-        let separated = options(&["--db", "/tmp/demo.db"]);
-        assert_eq!(separated.db.as_deref(), Some(std::path::Path::new("/tmp/demo.db")));
+        let separated = options(&["--db", "/tmp/other.db"]);
+        assert_eq!(separated.db.as_deref(), Some(std::path::Path::new("/tmp/other.db")));
         assert!(!separated.online.unwrap_or(separated.db.is_none()));
 
-        let joined = options(&["--db=/tmp/demo.db"]);
+        let joined = options(&["--db=/tmp/other.db"]);
         assert_eq!(joined.db, separated.db);
 
-        let insisted = options(&["--db", "/tmp/demo.db", "--online"]);
+        let insisted = options(&["--db", "/tmp/other.db", "--online"]);
         assert!(insisted.online.unwrap_or(insisted.db.is_none()));
     }
 
@@ -237,12 +237,12 @@ mod tests {
     #[test]
     fn a_named_socket_is_taken_in_either_spelling_and_no_sock_closes_it() {
         assert_eq!(
-            options(&["--sock", "/tmp/inboxctl-demo.sock"]).socket.as_deref(),
-            Some("/tmp/inboxctl-demo.sock")
+            options(&["--sock", "/tmp/inboxctl-other.sock"]).socket.as_deref(),
+            Some("/tmp/inboxctl-other.sock")
         );
         assert_eq!(
-            options(&["--sock=/tmp/inboxctl-demo.sock"]).socket.as_deref(),
-            Some("/tmp/inboxctl-demo.sock")
+            options(&["--sock=/tmp/inboxctl-other.sock"]).socket.as_deref(),
+            Some("/tmp/inboxctl-other.sock")
         );
         // An empty name is how the command line says "none at all", and it
         // is distinct from saying nothing.
@@ -251,9 +251,9 @@ mod tests {
 
     #[test]
     fn a_configuration_home_is_taken_in_either_spelling() {
-        let separated = options(&["--config-home", "/tmp/inboxctl-demo"]);
-        assert_eq!(separated.config_home.as_deref(), Some(std::path::Path::new("/tmp/inboxctl-demo")));
-        let joined = options(&["--config-home=/tmp/inboxctl-demo"]);
+        let separated = options(&["--config-home", "/tmp/inboxctl-other"]);
+        assert_eq!(separated.config_home.as_deref(), Some(std::path::Path::new("/tmp/inboxctl-other")));
+        let joined = options(&["--config-home=/tmp/inboxctl-other"]);
         assert_eq!(joined.config_home, separated.config_home);
     }
 

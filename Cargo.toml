@@ -41,13 +41,6 @@ gui = [
     "dep:raw-window-handle",
 ]
 
-# `--cfg demo` selects the build a demo is recorded from: everything that
-# works the window over the control socket, and the overlays and recording
-# that go with it. `task demo:build` sets it; nothing else does, and this
-# tells the compiler the name is expected rather than a typo.
-[lints.rust]
-unexpected_cfgs = { level = "warn", check-cfg = ['cfg(demo)'] }
-
 [dependencies]
 ab_glyph = { version = "0.2", optional = true }
 chrono = "0.4.45"
@@ -154,13 +147,6 @@ path = "src/bin/inboxctl-bench.rs"
 name = "inboxctl-uibench"
 path = "src/bin/inboxctl-uibench.rs"
 required-features = ["gui"]
-
-# What a demo is recorded from: a release build in every respect, plus the
-# `--cfg demo` that `task demo:build` passes. Separate from `release` so a
-# binary carrying the demo controls can never be mistaken for the one that
-# ships, and so the two do not evict each other from the build cache.
-[profile.demo]
-inherits = "release"
 
 # A debug build of a software rasterizer is unusable; the blend loops need
 # real optimization to hold a high-refresh frame budget.

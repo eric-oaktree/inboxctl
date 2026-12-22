@@ -94,7 +94,6 @@ size = 13.0
 
 [remote]
 ##: Enable the Unix control socket for inboxctl-cli (ping/status).
-##: Demo builds also accept input and capture commands; see dev/remote-control.md.
 enabled = true
 
 ##: Socket path. Empty uses $XDG_STATE_HOME/inboxctl/control.sock

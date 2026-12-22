@@ -107,7 +107,7 @@ impl ApplicationHandler<UserEvent> for App {
                 }
             }
             UserEvent::CaptureRequested(path) => self.capture_frame(path),
-            UserEvent::Control(envelope) => self.control(event_loop, envelope),
+            UserEvent::Control(envelope) => self.control(envelope),
             UserEvent::EditorFinished(file) => {
                 let name = file.name();
                 if let Err(error) = self.apply_edited_file(file) {
@@ -409,25 +409,6 @@ impl ApplicationHandler<UserEvent> for App {
         // before the frame that pays for them is painted.
         self.refresh_debug_window();
 
-        // A fading key plate or click ring is on the frame, so it is a
-        // frame that has to be repainted for as long as it is fading.
-        #[cfg(demo)]
-        let mut demo_wake = self.demo.overlay.next_frame(now);
-        #[cfg(demo)]
-        if demo_wake.is_some() {
-            self.surface.owed.mark_main();
-        }
-
-        // A line of presses is worked through here, before the frame is
-        // painted, so every press that has fallen due is on the one frame
-        // that pays for them.
-        #[cfg(demo)]
-        if self.demo.run.is_some()
-            && let Some(due) = self.drive_demo_run(event_loop, now)
-        {
-            demo_wake = Some(demo_wake.map_or(due, |at: Instant| at.min(due)));
-        }
-
         let (main, aux) = self.surface.owed.take();
         if main && let Err(error) = self.paint() {
             return self.fail(event_loop, error);
@@ -436,25 +417,6 @@ impl ApplicationHandler<UserEvent> for App {
             if let Err(error) = self.paint_aux(window_id) {
                 return self.fail(event_loop, error);
             }
-        }
-
-        // After the paint, so the frame handed to the recording is the one
-        // the events just produced. A window nothing is happening to still
-        // records: the canvas holds the last frame it showed.
-        #[cfg(demo)]
-        if self.demo.recorder.is_some() {
-            self.refresh_recording_stills();
-        }
-        #[cfg(demo)]
-        if let Some(recorder) = &mut self.demo.recorder {
-            recorder.frame_due(
-                &self.surface.canvas.pixels,
-                self.surface.canvas.width,
-                self.surface.canvas.height,
-                Instant::now(),
-            );
-            let due = recorder.due;
-            demo_wake = Some(demo_wake.map_or(due, |at: Instant| at.min(due)));
         }
 
         // The frame just painted is what asks for the next page, so read the
@@ -486,10 +448,6 @@ impl ApplicationHandler<UserEvent> for App {
         if awaiting {
             let poll = now + HTML_COMMIT_POLL;
             wake = Some(wake.map_or(poll, |due| due.min(poll)));
-        }
-        #[cfg(demo)]
-        if let Some(due) = demo_wake {
-            wake = Some(wake.map_or(due, |at| at.min(due)));
         }
         event_loop.set_control_flow(match wake {
             Some(at) => ControlFlow::WaitUntil(at),

@@ -1,8 +1,7 @@
 //! The control socket.
 //!
 //! inboxctl listens on a Unix socket so that something outside the window
-//! can ask it questions and, in a demo build, work it. Two callers are
-//! planned for it: `inboxctl-cli`, which turns a shell line into one
+//! can ask it questions. Two callers speak to it: `inboxctl-cli`, which turns a shell line into one
 //! request, and the MCP server (see [`mcp`]).
 //!
 //! The wire is one JSON object per line in each direction, so a script in
@@ -10,19 +9,12 @@
 //! and its words; the answer says whether the command ran and what it
 //! produced.
 //!
-//! One request may take a while: `send-keys a 50ms b` is two presses with a
-//! pause between them. The pauses are the connection thread's, never the
-//! window's, so a script that spaces its keystrokes out over a minute
-//! leaves the window as responsive as it was.
-//!
-//! Everything that works the window, as opposed to reading it, is compiled
-//! only under `--cfg demo` (see [`demo`] and `task demo:build`). A release build
-//! answers `ping` and `status` and refuses the rest by name.
+//! One request may take a while: `wait 2s` is a pause. The pauses are the
+//! connection thread's, never the window's, so a script that waits leaves
+//! the window as responsive as it was.
 
 pub mod client;
 pub mod command;
-#[cfg(demo)]
-pub mod demo;
 pub mod mcp;
 pub mod server;
 
@@ -66,8 +58,7 @@ impl Response {
     }
 }
 
-/// What the window is asked to do. Reading the window is always available;
-/// working it is [`Action::Demo`], which exists only in a demo build.
+/// What the window is asked to do.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Action {
     /// Answers `"pong"`. A script waits for the window to start by
@@ -78,8 +69,6 @@ pub enum Action {
     /// Mail changed in the store behind the window's back: the MCP server
     /// wrote it. The window shows it afresh and pushes it to the server.
     MailChanged,
-    #[cfg(demo)]
-    Demo(demo::DemoAction),
 }
 
 /// What the window sends back: a value, or why it could not.
@@ -87,10 +76,8 @@ pub type Answer = Result<serde_json::Value, String>;
 
 /// The other end of one request, held until the window has an answer.
 ///
-/// A screenshot answers once the frame it names has reached the screen,
-/// never when the request arrives, so the reply travels into the paint
-/// path and is answered from there. Dropping one without answering
-/// tells the waiting connection the request was abandoned.
+/// Dropping one without answering tells the waiting connection the request
+/// was abandoned.
 #[derive(Debug)]
 pub struct Reply(mpsc::Sender<Answer>);
 
@@ -146,9 +133,9 @@ mod tests {
 
     #[test]
     fn a_configured_socket_path_is_taken_as_written_and_an_empty_one_is_the_default() {
-        assert_eq!(socket_path("/tmp/demo.sock").unwrap(), PathBuf::from("/tmp/demo.sock"));
+        assert_eq!(socket_path("/tmp/other.sock").unwrap(), PathBuf::from("/tmp/other.sock"));
         // Surrounding space is a typo; the name is what is left.
-        assert_eq!(socket_path("  /tmp/demo.sock ").unwrap(), PathBuf::from("/tmp/demo.sock"));
+        assert_eq!(socket_path("  /tmp/other.sock ").unwrap(), PathBuf::from("/tmp/other.sock"));
         assert_eq!(socket_path("").unwrap(), default_socket_path().unwrap());
     }
 

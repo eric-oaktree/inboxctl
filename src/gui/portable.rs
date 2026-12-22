@@ -170,7 +170,6 @@ pub mod webview {
         pub fn scroll_by(&self, _points: f64) {}
         pub fn follow_line(&mut self, _line: usize) {}
         pub fn capture_still(&self, _window: &std::sync::Arc<Window>) {}
-        pub fn keep_still_across_loads(&mut self) {}
         pub fn still(&self) -> Option<std::rc::Rc<Still>> {
             None
         }
