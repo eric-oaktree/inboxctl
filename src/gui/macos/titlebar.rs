@@ -13,7 +13,10 @@ pub fn attributes(attributes: WindowAttributes) -> WindowAttributes {
 }
 
 pub fn tint(window: &Window) {
-    use objc2_app_kit::{NSColor, NSView};
+    use objc2_app_kit::{
+        NSAppearance, NSAppearanceCustomization, NSAppearanceNameAqua, NSAppearanceNameDarkAqua,
+        NSColor, NSView,
+    };
     use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 
     let Ok(handle) = window.window_handle() else {
@@ -27,6 +30,15 @@ pub fn tint(window: &Window) {
         return;
     };
     let bg = style().window_bg;
+    // Below 0.179 relative luminance, white has more contrast than black.
+    let name = if bg.luminance() < 0.179 {
+        unsafe { NSAppearanceNameDarkAqua }
+    } else {
+        unsafe { NSAppearanceNameAqua }
+    };
+    if let Some(appearance) = NSAppearance::appearanceNamed(name) {
+        ns_window.setAppearance(Some(&appearance));
+    }
     let color = NSColor::colorWithSRGBRed_green_blue_alpha(
         f64::from(bg.r) / 255.0,
         f64::from(bg.g) / 255.0,
