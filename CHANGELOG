@@ -1,11 +1,26 @@
 # Changelog
 
-## [1.0.8] - Unreleased
+## [Unreleased]
+
+### Added
+
+- You can now choose STARTTLS when setting up an IMAP account.
+
+### Changed
+
+- Simplified interface text, shortcut descriptions, error messages, and command help.
+
+### Fixed
+
+- Switching to an inboxctl window no longer triggers shortcuts for keys you’re holding down.
+- Account setup messages wrap to fit the window.
+- On macOS, window titles stay readable in both light and dark themes.
+
+## [1.0.8] - 2026-12-22
 
 ### Added
 
 - On macOS, use `inboxctl://` links to open a message, account, folder, or search.
-- You can now choose STARTTLS when setting up an IMAP account.
 - Press `o d R` to rebuild the search index.
 - MCP clients can read a message by ID or Message-ID without a passphrase and start a reply by ID.
 - MCP clients can mark messages as read or unread and set or clear flags.
@@ -15,7 +30,6 @@
 
 ### Changed
 
-- Simplified interface text, shortcut descriptions, error messages, and command help.
 - The MITNC-1.0 license replaces the end-user license agreement.
 
 ### Removed
@@ -24,9 +38,6 @@
 
 ### Fixed
 
-- Switching to an inboxctl window no longer triggers shortcuts for keys you’re holding down.
-- Account setup messages wrap to fit the window.
-- On macOS, window titles stay readable in both light and dark themes.
 - Neovim now displays the command-line cursor and prompt. Completion menus, help, and questions
   appear at the cursor.
 
