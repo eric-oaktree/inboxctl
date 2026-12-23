@@ -95,7 +95,7 @@ editor = "kitty --hold kak {} -e nop"
 | key                 | type    | default      | |
 | ------------------- | ------- | ------------ | --- |
 | `theme`             | string  | `"inboxctl"` | Colors the windows are drawn in. |
-| `block_images`      | boolean | `true`       | Hold back remote images in HTML mail until the per-message button is pressed. Images the message carries itself always show. |
+| `block_images`      | boolean | `true`       | Hold back remote images, stylesheets fonts and media in HTML mail until the per-message button is pressed. Images the message carries itself always show. |
 | `block_1px`         | boolean | `true`       | Drop the source off images an HTML message sizes one pixel square. |
 | `scroll_step_lines` | integer | `3`          | Lines the message pane scrolls per `Alt-J` / `Alt-K`. |
 | `compose_mail`      | string  | `"pane"`     | Where a new message, a reply and a forward are written. |

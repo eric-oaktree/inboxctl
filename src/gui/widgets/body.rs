@@ -262,7 +262,8 @@ impl BodyView {
             return;
         }
         let safe = self.rewrite.as_ref().is_some_and(|rewrite| rewrite.safe);
-        self.images_blocked = self.block_images && self.show_html && !safe;
+        let has_html = self.message.as_ref().is_some_and(|m| m.body_html.is_some());
+        self.images_blocked = self.block_images && has_html && !safe;
     }
 
     fn has_format_toggle(&self) -> bool {
@@ -2797,6 +2798,36 @@ mod tests {
         assert!(body.images_blocked());
         body.rewrite = Some(Rewrite::default());
         body.apply_safe_images();
+        assert!(body.images_blocked());
+    }
+
+    #[test]
+    fn a_message_opened_as_text_is_still_blocked_when_switched_to_html() {
+        let mut body = BodyView::new(true);
+        body.set_message(Some(message(Some("plain"), Some("<p>html</p>"))));
+        let mut rewrite = Rewrite::default();
+        rewrite.show = Some(BodyFormat::Text);
+        body.rewrite = Some(rewrite);
+        body.apply_shown_format();
+        body.apply_safe_images();
+        assert!(!body.html_active());
+        // Nothing to load while the text is up, so no button either.
+        assert!(!body.has_load_images_button());
+
+        assert!(body.toggle_format());
+        assert!(body.html_active());
+        assert!(body.images_blocked());
+        assert!(body.has_load_images_button());
+    }
+
+    #[test]
+    fn a_rewrite_landing_while_the_text_is_up_keeps_images_blocked() {
+        let mut body = BodyView::new(true);
+        body.set_message(Some(message(Some("plain"), Some("<p>html</p>"))));
+        assert!(body.toggle_format());
+        body.rewrite = Some(Rewrite::default());
+        body.apply_safe_images();
+        assert!(body.toggle_format());
         assert!(body.images_blocked());
     }
 

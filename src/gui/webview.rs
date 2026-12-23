@@ -68,6 +68,12 @@ pub struct Still {
     pub rgba: Vec<u8>,
 }
 
+/// The Content-Security-Policy of a page whose network requests are held back.
+/// Everything a page can fetch is refused, so that a remote server can't see 
+/// whether an Email was opened.
+const BLOCKED_CSP: &str = "default-src 'none'; img-src data:; font-src data:; \
+    media-src data:; style-src 'unsafe-inline' data:";
+
 /// Wraps an email's HTML in the application styling. Blocking images uses
 /// a CSP, so it also covers CSS backgrounds and SVG images without parsing
 /// or rewriting untrusted markup. A `data:` image stays: its picture is in
@@ -79,9 +85,9 @@ pub struct Still {
 /// Those tags lose their source instead.
 pub(super) fn html_page(html: &str, blocking: Blocking) -> String {
     let csp = if blocking.images {
-        "<meta http-equiv=\"Content-Security-Policy\" content=\"img-src data:\">"
+        format!("<meta http-equiv=\"Content-Security-Policy\" content=\"{BLOCKED_CSP}\">")
     } else {
-        ""
+        String::new()
     };
     // With every image already held back there is nothing for the tracking
     // pixels to be picked out of.
@@ -725,7 +731,7 @@ mod tests {
     /// The image sources the page's CSP allows, or `None` without one.
     fn allowed_image_sources(page: &str) -> Option<Vec<String>> {
         let policy = page.split("img-src").nth(1)?;
-        let policy = &policy[..policy.find('"')?];
+        let policy = &policy[..policy.find([';', '"'])?];
         Some(policy.split_whitespace().map(str::to_string).collect())
     }
 
@@ -736,6 +742,16 @@ mod tests {
             Blocking { images: true, pixels: true },
         );
         assert_eq!(allowed_image_sources(&page), Some(vec!["data:".to_string()]));
+    }
+
+    #[test]
+    fn a_blocked_page_fetches_nothing_else_either() {
+        let page = html_page("<p>hi</p>", Blocking { images: true, pixels: true });
+        // Stylesheets, fonts and media report an open as well as a picture
+        // does; the inline styles mail is laid out with still apply.
+        assert!(page.contains("content=\"default-src 'none';"), "{page}");
+        assert!(page.contains("style-src 'unsafe-inline'"), "{page}");
+        assert!(!page.contains("http:") && !page.contains("https:"), "{page}");
     }
 
     #[test]
