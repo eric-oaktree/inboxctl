@@ -1,0 +1,258 @@
+# Changelog
+
+## [1.0.8] - Unreleased
+
+### Added
+
+- On macOS, use `inboxctl://` links to open a message, account, folder, or search.
+- You can now choose STARTTLS when setting up an IMAP account.
+- Press `o d R` to rebuild the search index.
+- MCP clients can read a message by ID or Message-ID without a passphrase and start a reply by ID.
+- MCP clients can mark messages as read or unread and set or clear flags.
+- MCP clients can attach files by path or content, remove attachments, and reopen their own drafts.
+- The MCP command `send_drafts` queues drafts in the MCP Send folder. Review the drafts and
+  select **Send drafts** to send them.
+
+### Changed
+
+- Simplified interface text, shortcut descriptions, error messages, and command help.
+- The MITNC-1.0 license replaces the end-user license agreement.
+
+### Removed
+
+- Removed telemetry and license checks.
+
+### Fixed
+
+- Switching to an inboxctl window no longer triggers shortcuts for keys you’re holding down.
+- Account setup messages wrap to fit the window.
+- On macOS, window titles stay readable in both light and dark themes.
+- Neovim now displays the command-line cursor and prompt. Completion menus, help, and questions
+  appear at the cursor.
+
+## [1.0.7] - 2026-11-23
+
+### Added
+
+changes:
+- A red strip over the message list names an account that can't sync or
+  a message that wasn't sent, with the reason.
+
+### Changed
+
+changes:
+- The composer shows the attachments line above the message body, with
+  the Add attachment button on that line.
+- The question that closing the composer asks puts Discard first, so
+  `Enter` right after the close discards the message.
+- A credential command that doesn't answer within 120 seconds stops, and
+  the error asks you to answer the command's prompt and try again.
+
+### Fixed
+
+changes:
+- A credential command that runs the 1Password CLI works when you start
+  inboxctl from the Dock or Finder.
+- The Outbox folder keeps sending messages after a send fails
+  unexpectedly, and tries the failed message again.
+- On a German keyboard layout, a waiting backtick dead key followed by
+  `Enter`, `Tab`, or an arrow key types the backtick and then acts as
+  that key.
+- On an ISO keyboard, inboxctl reads the key left of 1 as the `^` key.
+- Kakoune in the editor pane draws the command line cursor, and shows
+  command completion and help at that cursor.
+
+## [1.0.6] - 2026-11-02
+
+### Added
+
+changes:
+- Rule action `priority <n>` settles conflicting actions between rules:
+  the rule with the higher number wins, and every matching rule still
+  applies its other actions.
+- Identity option `reply_all_include_self` puts the identity's `from`
+  address on Cc in a reply-all.
+- Identity option `signature_no_separator` leaves the `-- ` line out
+  above the signature.
+- `o d S` opens the Slow Query Log, which lists the searches that took
+  200 ms or longer.
+
+### Changed
+
+changes:
+- Search fields take a regular expression as `field:/regex/`, for
+  example `subject:/^Run failed/`, and the older `field~/regex/` form
+  still works.
+- A message that its headers already thread, such as a reply, keeps
+  the header thread and ignores the key of a `thread <key>` rule.
+
+### Fixed
+
+changes:
+- A quoted phrase that starts or ends with punctuation matches inside
+  longer text, so `"Merged #"` finds `Merged #42`.
+- In a message written in Markdown, an unquoted line under a quote
+  ends the quote.
+- Changing the identity in the composer keeps the signature of the new
+  identity in the body.
+- Actions on thousands of messages at once succeed on servers that
+  limit the length of a command.
+
+## [1.0.5] - 2026-10-11
+
+### Changed
+
+changes:
+- A tag view's title shows the tag name as `#<tag>`, in the case the
+  tag was given.
+
+### Fixed
+
+changes:
+- `/` in a tag view starts the search from the view's `tag:` term, the
+  same way a folder view starts from `folder:`.
+- Clicking a message during a search runs the typed query the same way
+  Enter does.
+
+## [1.0.4] - 2026-10-10
+
+### Added
+
+changes:
+- MCP server: `inboxctl-cli mcp`, included in inboxctl.app, lets an
+  AI agent read, tag, move, and draft the messages that a passphrase
+  search matches.
+- `c m` opens the encrypted MCP passphrase file for editing, and search
+  field `mcp:` matches the messages that an MCP passphrase shows.
+- Rule action `thread <key>` joins messages with the same key, such as
+  a parcel number, into one thread.
+- Search field `date:today` matches messages from the local calendar
+  day, and search field `id:` matches one message by message store ID.
+- `m n` adds a note to the selected messages, and the message list
+  shows the note dimmed after the subject.
+- `o d m` replaces the message view with message details: IDs,
+  folders, thread, rule results, and identity.
+- `n E` opens a sent message as a new draft from the identity that
+  sent the message.
+- `U` and `Ctrl+Shift+Z` redo the last action that `u` undid.
+- `z c`, `z o`, `z z`, `z m`, and `z r` fold and unfold replies in the
+  threaded message list.
+
+### Changed
+
+changes:
+- Undo reopens the message list where the undone action happened and
+  selects the affected message.
+- Built-in editors save the file when you press `Esc`, click outside
+  the editor, reopen the file, or quit inboxctl.
+- inboxctl always shows images embedded in a message, and
+  `block_images` blocks only remote images.
+- With two or more accounts, a folder title includes the account name,
+  and folder names keep the original capitalization.
+- The composer preview keeps the line you're typing visible.
+- Searches with the `or` operator or with header terms run faster, and
+  header names match regardless of capitalization.
+- In Kakoune, inboxctl reserves `Ctrl+Alt+F12` in normal mode and
+  insert mode.
+- Interface text and manuals follow the Microsoft Writing Style Guide.
+
+### Fixed
+
+changes:
+- Image references that Outlook writes into message text, such as
+  `[cid:image001.png]`, show as images.
+- Reply quotes omit embedded image data and email address alt text.
+- A message whose parent message isn't loaded shows under the first
+  message of the thread.
+- inboxctl syncs messages with malformed headers.
+- inboxctl quits without hanging.
+
+## [1.0.3] - 2026-09-25
+
+### Added
+
+changes:
+- You can set every key binding under `[keys]` in config.toml, and the
+  foot bar, key list, and menus show the bound keys.
+- Arrow keys work as `h`, `j`, `k`, and `l`, including with modifier
+  keys.
+- `Shift+Space` marks every message in the thread.
+- `m S` saves the selected messages as .eml files and saves message
+  attachments, each to a folder you choose.
+- `M S` saves every message in the view the same way as `m S`.
+- `Ctrl+S` in the composer stashes the draft, and pressing `Ctrl+S`
+  again restores the stashed draft.
+- Rule action `delete` permanently deletes a message in any folder.
+
+### Changed
+
+changes:
+- In Markdown replies, bare URLs and email addresses become links, and
+  line breaks inside a paragraph stay.
+- inboxctl saves a draft when you leave the draft.
+- Marks, folder moves, and the Sent copy complete immediately, and
+  inboxctl sends the changes to the server in the background, in order.
+- In the filter bar, a click focuses the filter bar, `Esc` cancels or
+  clears the filter, `Ctrl+C` empties the filter bar, and an empty
+  result appears 500 ms after you stop typing.
+- Search field `thread:` uses the search index.
+- Quoting an HTML message collapses consecutive blank lines.
+- The Outbox folder leaves the folder list when the Outbox folder is
+  empty.
+
+### Fixed
+
+changes:
+- Dropping a file on the composer attaches the file.
+- Messages with dark-mode CSS show in the light color scheme.
+- Editing a draft keeps the saved signature.
+- The folder message count stays correct after a mark fails.
+- Messages that arrive during a sync show without waiting for the next
+  sync.
+- The message list follows the moved selection, not the reading pane.
+- Link detection handles text with a non-ASCII letter at the start of
+  a word.
+
+## [1.0.2] - 2026-09-18
+
+### Fixed
+
+changes:
+- Key bindings match the character that the keyboard layout types,
+  for example, `/` is `Shift+7` on a German layout.
+- A flag change that the server pushes during a sync doesn't stop the
+  sync.
+
+## [1.0.1] - 2026-09-17
+
+### Added
+
+changes:
+- Outbox: inboxctl queues each sent message and submits the message in
+  the background, with retries.
+- Display rule action `code` reads a verification code from incoming
+  mail and offers the code to the browser page that asks for a code.
+- An action program can return a verification code bound to one site.
+- Config key `general.verification_codes` turns off the verification
+  code handoff to the browser.
+- `n E` opens a draft as a template, and the template stays after you
+  send the message.
+- The message list can show field `db_id`.
+
+### Changed
+
+changes:
+- Text terms joined by `or` search the full-text index.
+
+### Fixed
+
+changes:
+- Punctuation typed with Option, such as `Option+L` for `@` on a
+  German layout, and dead keys, such as `^`, type the character of the
+  keyboard layout.
+
+## [1.0.0] - 2026-09-10
+
+The first release: a keyboard-driven email client for macOS with IMAP,
+JMAP, and POP3 accounts, rules, display rules, and Markdown replies
+written in your editor.
