@@ -45,14 +45,14 @@ pub mod help {
     pub const SHORTCUTS: &str = "Navigation\n\
 {next_folder}  Next folder or tag\n\
 {previous_folder}  Previous folder or tag\n\
-{fold_folder}  Fold selected folder\n\
-{unfold_folder}  Unfold selected folder\n\
+{fold_folder}  Collapse the selected folder\n\
+{unfold_folder}  Expand the selected folder\n\
 {move_folder_down}  Move selected folder down\n\
 {move_folder_up}  Move selected folder up\n\
 {go_to}  Go to folder or tag\n\
 {next_message}  Next message\n\
 {previous_message}  Previous message\n\
-Arrows  Stand in for h, j, k and l, with any modifier\n\
+Arrows  Use instead of h, j, k, or l with any modifier\n\
 {page_forward}, PgDn  Page forward in message list\n\
 {page_back}, PgUp  Page back in message list\n\
 {last_message}  Last message\n\
@@ -60,36 +60,36 @@ Arrows  Stand in for h, j, k and l, with any modifier\n\
 {scroll_down}  Scroll message down\n\
 {scroll_up}  Scroll message up\n\
 {search_line}  Search\n\
-{search.subject}  Search for the selected message's subject\n\
-{search.from}  Search for its sender\n\
-{search.date}  Search for the day it is dated\n\
-{search.thread}  Search for its conversation\n\
-{search.contact}  Search for every message to or from its sender\n\
-{search.narrow_prefix} ...  The same searches, added to the one the list is showing\n\
+{search.subject}  Find messages with the same subject\n\
+{search.from}  Find messages from the same sender\n\
+{search.date}  Find messages from the same day\n\
+{search.thread}  Find messages in the same conversation\n\
+{search.contact}  Find messages to or from the same sender\n\
+{search.narrow_prefix} ...  Add a filter to the current search\n\
 \n\
 Folders\n\
-{folder.new}  New folder on the selected account\n\
+{folder.new}  Create a folder in the selected account\n\
 {folder.rename}  Rename the selected folder\n\
 {folder.delete}  Delete the folder and its mail\n\
-{folder.hide}  Hide the selected folder, or put a hidden one back; it\n\
-                still synchronizes, and its mail still answers a search\n\
-{folder.ignore}  Ignore the selected folder, or synchronize it again;\n\
-                nothing of an ignored folder is fetched, and its mail\n\
-                leaves the store on the next pass\n\
-{folder.show_hidden}  Draw the hidden folders, or stop\n\
+{folder.hide}  Hide or show the selected folder. Hidden folders\n\
+                still sync and appear in search results.\n\
+{folder.ignore}  Stop or resume syncing the selected folder.\n\
+                The next sync removes local copies of messages\n\
+                in ignored folders.\n\
+{folder.show_hidden}  Show or hide hidden folders\n\
 \n\
 Message actions\n\
-{toggle_mark}  Mark/unmark selected message and move on\n\
-{toggle_thread_mark}  Mark/unmark the selected conversation and move past it\n\
+{toggle_mark}  Mark or unmark the message and move to the next one\n\
+{toggle_thread_mark}  Mark or unmark the conversation and skip to the next one\n\
 Esc             Unmark all messages\n\
-{mark.read}  Mark read\n\
-{mark.unread}  Mark unread\n\
+{mark.read}  Mark as read\n\
+{mark.unread}  Mark as unread\n\
 {mark.flag}  Flag\n\
 {mark.flag} 1-9  Set the flag to a numbered color\n\
 {mark.flag} 0  Remove the flag\n\
-{mark.tag}  Tag, or type a new one\n\
+{mark.tag}  Select or create a tag\n\
 {mark.edit_tags}  Edit tags (-name removes one)\n\
-{mark.note}  Add or edit a note; an empty note removes it\n\
+{mark.note}  Add or edit a note. Clear the text to remove the note.\n\
 {mark.move}  Move to a folder\n\
 {mark.delete}  Delete (move to trash)\n\
 {mark.archive}  Archive\n\
@@ -97,67 +97,67 @@ Esc             Unmark all messages\n\
 {mark.source}  Show or hide the source\n\
 {mark.links}  Show the links\n\
 {mark.format}  Switch between the text and HTML parts\n\
-1-9             Open the numbered link, while the links are shown\n\
-1-9             Press the numbered button on the open message\n\
-{actions.prefix} 1-9  The same\n\
-                Buttons come from the `action` rules in `{config.display_rules}`\n\
-{mark.prefix} ...  Act on the messages marked with Space, if any\n\
-{mark.mark_all_prefix} ...  The same actions for every visible message\n\
+1-9             Open a link by number when links are visible\n\
+1-9             Select a numbered button in the open message\n\
+{actions.prefix} 1-9  Select a numbered button in the open message\n\
+                Define buttons with `action` in `{config.display_rules}`\n\
+{mark.prefix} ...  Apply an action to messages marked with Space\n\
+{mark.mark_all_prefix} ...  Apply an action to all visible messages\n\
 {undo}, {accel}-Z  Undo the last message action and show where it was made\n\
-{redo}, {accel}-Shift-Z  Redo the last undone message action\n\
+{redo}, {accel}-Shift-Z  Redo the last message action\n\
 \n\
 View options\n\
-{options.threading}  Threading\n\
+{options.threading}  Turn conversation threading on or off\n\
 \n\
 Configuration\n\
-{config.account}  Add an account in the Connection Wizard\n\
-{config.settings}  config.toml ({accel}-, does the same); its [keys]\n\
-                section sets every key in this list above the Esc rows\n\
+{config.account}  Add an account in the Connection wizard\n\
+{config.settings}  Open config.toml (or press {accel}-,). Use [keys]\n\
+                to change the shortcuts listed above Esc.\n\
 {config.rules}  Rules\n\
 {config.display_rules}  Display rules (change how From and Subject look)\n\
-{config.address_lists}  Address lists the rules name\n\
-{config.mcp}  MCP passphrases: the mail an agent can read\n\
-                Each opens over the message pane, unless `editor` names\n\
-                one of your own\n\
+{config.address_lists}  Edit address lists used in rules\n\
+{config.mcp}  Manage MCP passphrases to control access to mail\n\
+                Edit files in the message pane or set `editor`\n\
+                to use an external editor.\n\
 {accel}-S       Save and apply\n\
 Esc             Close the editor\n\
 \n\
-Connection Wizard\n\
-Tab/Shift-Tab   Move between the rows and the buttons of the step\n\
-Up/Down         The same, and move through the list of accounts\n\
-Enter, Space    Open the row's menu; open the provider's password page\n\
-                from the link; press the button; otherwise take the step\n\
-Left/Right      Choose the next or previous option without opening the\n\
-                menu; move between the buttons\n\
+Connection wizard\n\
+Tab/Shift-Tab   Move between rows and buttons\n\
+Up/Down         Move between rows, buttons, and accounts\n\
+Enter, Space    Open a menu or the provider's password page,\n\
+                select a button, or continue to the next step\n\
+Left/Right      Change the selection without opening the menu\n\
+                or move between buttons\n\
 j/k, Ctrl-N/P   Move through an open menu\n\
-Esc             Close an open menu, then go back a step, then close the\n\
-                wizard\n\
+Esc             Close the menu. Press again to go back a step\n\
+                or close the wizard from the first step.\n\
 \n\
 Color picker\n\
-Click a color   Open the picker over a #rrggbb (configuration editors)\n\
+Click a color   Edit a #rrggbb color in a configuration file\n\
 Tab/Shift-Tab   Move between palette, square, hue strip and buttons\n\
-Arrows          Move within the focused one; Shift takes a coarser step\n\
+Arrows          Adjust the selection. Hold Shift for larger steps.\n\
 0-9 a-f         Type a hex value\n\
 \n\
 Windows\n\
 {new.message}  New message\n\
 {new.reply}  Reply to the open message\n\
-{new.reply_all}  Reply to everyone it reached\n\
-{new.forward}  Forward it, attachments included\n\
-{new.edit}  Reopen the open draft in a composer\n\
-{new.template}  Use the open draft as a template, or send a sent message again\n\
-{stash_draft}  Set aside the message you're writing in the pane; press\n\
-                again to bring it back\n\
+{new.reply_all}  Reply to all\n\
+{new.forward}  Forward the message with attachments\n\
+{new.edit}  Edit the current draft\n\
+{new.template}  Use a draft as a template or resend a message\n\
+{stash_draft}  Set aside the message you're writing in the pane.\n\
+                Press again to resume writing.\n\
 {developer.debug}  Debug messages\n\
 {developer.message}  Message details: IDs, folders, thread, rules, identity\n\
 {help.help}  Help\n\
 {help.shortcuts}  Shortcuts\n\
 {help.about}  About: version, license, third-party licenses\n\
 {help.bug_report}  Report a bug\n\
-{accel}-W       Close the window (Help, Shortcuts, About, Debug);\n\
-                a composer asks what to do with the message first\n\
+{accel}-W       Close Help, Shortcuts, About, or Debug.\n\
+                When writing a message, choose whether to save a draft.\n\
 Esc             Close About\n\
-Page Down/Up    Page the text (Help, Shortcuts, Debug, editors)\n\
+Page Down/Up    Scroll by one page in Help, Shortcuts, Debug, or editors\n\
 {accel}-A       Select all (message text, Help, editors)\n\
 {accel}-C       Copy selection (message text, editors)\n\
 \n\
@@ -169,12 +169,12 @@ Alt-B/F         Back/forward one word\n\
 Alt-</>         Start/end of the text\n\
 Alt-V           Page up\n\
 Ctrl-H          Delete the character before the cursor\n\
-Ctrl-D          Delete the character under it\n\
+Ctrl-D          Delete the character under the cursor\n\
 Ctrl-W          Cut the selection, or the word before the cursor\n\
 Alt-Backspace   Cut the word before the cursor\n\
 Ctrl-U          Cut back to the start of the line\n\
 Ctrl-K          Cut to the end of the line\n\
-Ctrl-Y          Paste the last cut or copy\n\
+Ctrl-Y          Paste the last item you cut or copied\n\
 Alt-W           Copy the selection\n\
 {accel}-C       Copy\n\
 {accel}-X       Cut\n\
@@ -182,40 +182,40 @@ Alt-W           Copy the selection\n\
 {accel}-Z, Ctrl-/  Undo\n\
 {accel}-Shift-Z Redo\n\
 Ctrl-Enter      In search: run the query and copy it\n\
-Tab             In search, in the MCP Send folder: move to Send Drafts\n\
-                and back; Enter presses it\n\
+Tab             In MCP Send, switch between search and Send drafts.\n\
+                Press Enter to send all drafts in the folder.\n\
 \n\
 Help and Shortcuts\n\
-{accel}-F       Search what the window is showing\n\
-Enter           Go to the next match; Shift-Enter goes to the previous one\n\
+{accel}-F       Search the current window\n\
+Enter           Go to the next match. Press Shift-Enter to go back.\n\
 Esc             Close the search, then close the window\n\
-Ctrl-J/K        Next/previous row of the sidebar: the open topic's\n\
-                sections, then the topic under them\n\
+Ctrl-J/K        Move to the next or previous sidebar item,\n\
+                including sections in the current topic\n\
 j/k             Scroll the topic down/up\n\
-Ctrl-V/Alt-V    Page the topic forward/back\n\
+Ctrl-V/Alt-V    Scroll down or up one page\n\
 Home/End        Start/end of the topic\n\
 \n\
 New message\n\
 Tab/Shift-Tab   Next/previous field (From, To, Subject, headers,\n\
                 attached files, \"Add attachment\", body, Send row)\n\
-Ctrl-N/P        Next/previous row, stopping at the first and the last —\n\
-                in the body, next/previous line, except that Ctrl-P on\n\
-                its first line goes back to the form and Ctrl-N on its\n\
-                last line down to the Send row\n\
-Enter           On \"Header\": pick Cc, Bcc, Reply-To — or Custom,\n\
-                then type the header's name\n\
-Enter           Press \"Add attachment\", \"Save draft to:\" or Send;\n\
-                Send asks first unless confirm_send is off\n\
-Enter/Backspace/Delete  On an attached file: remove it from the message\n\
-{accel}-V       In the body: attach the picture on the clipboard and\n\
-                link it in the text as Markdown\n\
-{accel}-W       Ask whether to save the draft or discard the message;\n\
-                press again while asked to close the window; an empty\n\
-                form, or any form when confirm_discard is off, closes\n\
-                without asking\n\
-{accel}-W/Esc   The same for a composer in the message pane; the main\n\
-                window's {accel}-W doesn't close it\n\
-Backspace       In an empty header: remove the row\n\
+Ctrl-N/P        Move to the next or previous row or line.\n\
+                Moves stop at the first and last rows.\n\
+                On the first line, Ctrl-P returns to the form.\n\
+                On the last line, Ctrl-N moves to the Send row.\n\
+Enter           In \"Header\", select Cc, Bcc, Reply-To, or Custom.\n\
+                For Custom, enter a header name.\n\
+Enter           Select \"Add attachment\", \"Save draft to:\", or Send.\n\
+                Confirm before sending unless confirm_send is off.\n\
+Enter/Backspace/Delete  Remove the selected attachment\n\
+{accel}-V       Attach the image from the clipboard and insert\n\
+                a Markdown link in the message body\n\
+{accel}-W       Save or discard the draft before closing.\n\
+                Press again to close the window without answering.\n\
+                Empty messages close without a prompt, as do all\n\
+                messages when confirm_discard is off.\n\
+{accel}-W/Esc   Close the draft from the message pane. The main\n\
+                window's {accel}-W shortcut leaves the draft open.\n\
+Backspace       Remove an empty header row\n\
 Tab/Enter       Use the selected address in To, Cc, Bcc or Reply-To\n\
 Ctrl-N/P        Move through the suggested addresses\n\
 Esc             Hide the suggested addresses\n";
@@ -288,8 +288,8 @@ pub mod menu {
     pub const CLOSE_WINDOW: &str = "Close Window";
 
     pub const MESSAGE: &str = "Message";
-    pub const MARK_READ: &str = "Mark Read";
-    pub const MARK_UNREAD: &str = "Mark Unread";
+    pub const MARK_READ: &str = "Mark as Read";
+    pub const MARK_UNREAD: &str = "Mark as Unread";
     pub const FLAG: &str = "Flag";
     pub const REMOVE_FLAG: &str = "Remove Flag";
     pub const TAG: &str = "Tag\u{2026}";
@@ -318,8 +318,8 @@ pub mod menu {
     pub const LAST_MESSAGE: &str = "Last Message";
     pub const NEXT_FOLDER_OR_TAG: &str = "Next Folder or Tag";
     pub const PREVIOUS_FOLDER_OR_TAG: &str = "Previous Folder or Tag";
-    pub const FOLD_FOLDER: &str = "Fold Folder";
-    pub const UNFOLD_FOLDER: &str = "Unfold Folder";
+    pub const FOLD_FOLDER: &str = "Collapse Folder";
+    pub const UNFOLD_FOLDER: &str = "Expand Folder";
     pub const MOVE_FOLDER_DOWN: &str = "Move Folder Down";
     pub const MOVE_FOLDER_UP: &str = "Move Folder Up";
     pub const GO_TO_FOLDER_OR_TAG: &str = "Go to Folder or Tag\u{2026}";
@@ -482,20 +482,20 @@ pub mod gui {
     /// Said when a file this window has open is rewritten underneath it.
     /// `accel` is the platform's modifier key.
     pub fn rules_changed_on_disk(accel: &str) -> String {
-        format!("The rules file changed on disk. Your unsaved edits are still open; {accel}-S replaces the file with them.")
+        format!("The rules file changed on disk. Press {accel}-S to overwrite the file with your edits.")
     }
 
     pub fn display_rules_changed_on_disk(accel: &str) -> String {
-        format!("The display rules file changed on disk. Your unsaved edits are still open; {accel}-S replaces the file with them.")
+        format!("The display rules file changed on disk. Press {accel}-S to overwrite the file with your edits.")
     }
 
     pub fn settings_changed_on_disk(accel: &str) -> String {
-        format!("The settings file changed on disk. Your unsaved edits are still open; {accel}-S replaces the file with them.")
+        format!("The settings file changed on disk. Press {accel}-S to overwrite the file with your edits.")
     }
 
     /// Seed for a first-time Display Rules editor.
     pub const DISPLAY_RULES_TEMPLATE: &str = "\
-# Display rules restyle how a message is shown.\n\
+# Use display rules to change how messages look.\n\
 #   <query> -> <action>[, <action>]...\n\
 # Help (? ?) lists every action under Display rules.\n\
 #   from:nintendo and tag:store -> color red, suffix:msg \u{1f4b8}\n\
@@ -503,7 +503,7 @@ pub mod gui {
 
     /// Seed for a first-time Rules editor.
     pub const RULES_TEMPLATE: &str = "\
-# Rules act on the messages their query matches, over the whole store.\n\
+# Rules apply to all stored messages that match the query.\n\
 #   <query> -> <action>[, <action>]...\n\
 # Help (? ?) lists every action under Message rules.\n\
 #   from:notifications@github.com -> file GitHub, mark read\n\
@@ -512,10 +512,10 @@ pub mod gui {
     /// What the composer refuses to send, and why.
     pub const FROM_NEEDS_AN_ADDRESS: &str = "Enter an email address in From.";
     pub const FORWARDED_ATTACHMENTS_UNSUPPORTED: &str =
-        "Forwarded attachments can't be sent yet. Remove them, or save them and attach the files.";
+        "To forward attachments, save the files, remove the original attachments, and attach the saved files.";
 
     pub fn no_account_sends_as(sender: impl std::fmt::Display) -> String {
-        format!("No enabled account sends as {sender}.")
+        format!("No enabled account can send as {sender}.")
     }
 
     pub fn account_has_no_smtp(account: &str, protocol: impl std::fmt::Debug) -> String {
@@ -557,10 +557,10 @@ pub mod gui {
 
     /// Reasons an action cannot go ahead, reported where the reader is.
     pub const INVALID_FOLDER_SELECTION: &str = "Select a folder, then try again.";
-    pub const INVALID_MOVE_SELECTION: &str = "Select a folder to move to, then try again.";
-    pub const ACCOUNT_NOT_CONFIGURED: &str = "The selected account isn't in the settings. Add it with the Connection Wizard.";
+    pub const INVALID_MOVE_SELECTION: &str = "Select a destination folder and try again.";
+    pub const ACCOUNT_NOT_CONFIGURED: &str = "Account not found. Use the Connection wizard to add the account.";
     pub const ACCOUNT_MISSING_AFTER_WRITE: &str =
-        "The account wasn't saved to the settings file. Try again.";
+        "Couldn't save the account. Try again.";
     pub const ACCOUNT_NO_LONGER_IN_SETTINGS: &str =
         "The account is no longer in the settings file.";
 
@@ -687,19 +687,19 @@ pub mod keys {
     pub const NOT_A_STRING: &str = "expected one key written as a string, such as \"Ctrl-F\", or \"\" for none";
 
     pub fn no_key(written: &str) -> String {
-        format!("{written:?} names no key")
+        format!("Unknown key {written:?}")
     }
 
     pub fn unknown_key(written: &str) -> String {
-        format!("{written:?} is not a key; write one character, or Space, Esc, Enter, Tab, Backspace, Delete, Home, End, PageUp, PageDown, Up, Down, Left or Right")
+        format!("Unknown key {written:?}. Enter one character or a key name such as Space, Esc, Enter, Tab, Backspace, Delete, Home, End, PageUp, PageDown, Up, Down, Left, or Right.")
     }
 
     pub fn accel_with_ctrl_or_cmd(written: &str) -> String {
-        format!("{written:?}: Accel stands for Cmd or Ctrl, so it is written without them")
+        format!("{written:?}: Don't combine Accel with Cmd or Ctrl. Accel means Cmd on macOS and Ctrl elsewhere.")
     }
 
     pub fn shift_on_uncased(written: &str, character: char) -> String {
-        format!("{written:?}: {character:?} is bound as the character it types, whatever Shift took to type it; leave Shift out")
+        format!("{written:?}: Enter {character:?} without Shift, even if you press Shift to type the character.")
     }
 
     pub fn clash(keys: &str, other: &str) -> String {
@@ -707,13 +707,13 @@ pub mod keys {
     }
 
     pub fn unknown_command(name: &str) -> String {
-        format!("{name:?} isn't a command that can have a key")
+        format!("You can't assign a shortcut to {name:?}.")
     }
 }
 
 /// The MCP Send folder and its button.
 pub mod mcp_send {
-    pub const SEND_DRAFTS: &str = "Send Drafts";
+    pub const SEND_DRAFTS: &str = "Send drafts";
     pub const NOT_READABLE: &str = "The draft can't be read.";
 
     /// The message box after drafts that could not be sent: the first one,
@@ -738,7 +738,7 @@ pub mod outbox {
 }
 
 pub mod wizard {
-    pub const TITLE: &str = "Connection Wizard";
+    pub const TITLE: &str = "Connection wizard";
     pub const PICK_STEP: &str = "Accounts";
     pub const NEW_ACCOUNT: &str = "New account";
 
@@ -780,7 +780,7 @@ pub mod wizard {
     pub const LOOKING_UP: &str = "Looking up server settings\u{2026}";
 
     pub const REFUSE_ADDRESS: &str = "Enter an email address";
-    pub const REFUSE_HOST: &str = "Enter the server hostname";
+    pub const REFUSE_HOST: &str = "Enter the server name";
     pub const REFUSE_PORT: &str = "Enter a port number from 1 to 65535";
 
     pub fn step_progress(step: usize, of: usize, title: &str) -> String {
@@ -970,12 +970,12 @@ pub mod sync {
     /// The strip over the message list after a letter failed and will be
     /// tried again.
     pub fn send_retrying(reason: impl std::fmt::Display) -> String {
-        format!("A message wasn't sent and will be tried again: {reason}")
+        format!("Couldn't send a message. inboxctl will try again. {reason}")
     }
 
     /// The strip after a letter failed and waits in Outbox to be sent again.
     pub fn send_held(reason: impl std::fmt::Display) -> String {
-        format!("A message wasn't sent. Open it in Outbox and send it again: {reason}")
+        format!("Couldn't send a message. Open the message in Outbox and send again. {reason}")
     }
 
     /// The strip while the outbox itself is out of reach.
@@ -988,8 +988,8 @@ pub mod sync {
     pub fn cant_sync(account: impl std::fmt::Display, reason: impl std::fmt::Display, others: usize) -> String {
         match others {
             0 => format!("{account} can't sync: {reason}"),
-            1 => format!("{account} can't sync (and 1 more account): {reason}"),
-            n => format!("{account} can't sync (and {n} more accounts): {reason}"),
+            1 => format!("Can't sync {account} and 1 other account: {reason}"),
+            n => format!("Can't sync {account} and {n} other accounts: {reason}"),
         }
     }
 }
@@ -1041,7 +1041,7 @@ pub mod diagnostics {
     }
 
 pub fn warning_code_needs_a_bundle() -> String {
-    "a verification code is only offered from the bundled app".to_string()
+    "Verification codes are available only in the app bundle.".to_string()
 }
 
 pub fn warning_code_not_permitted() -> String {
@@ -1225,11 +1225,11 @@ pub fn warning_codes_not_offered(p0: impl std::fmt::Display) -> String {
     }
 
     pub fn warning_this_flag_change_cannot_taken_back(p0: impl std::fmt::Display) -> String {
-        format!("this flag change cannot be taken back: {p0}")
+        format!("Can't undo the flag change: {p0}")
     }
 
     pub fn warning_this_tag_change_cannot_taken(p0: impl std::fmt::Display) -> String {
-        format!("this tag change cannot be taken back: {p0}")
+        format!("Can't undo the tag change: {p0}")
     }
 
     pub fn warning_folder_command_worker_stopped() -> String {
@@ -1261,7 +1261,7 @@ pub fn warning_codes_not_offered(p0: impl std::fmt::Display) -> String {
     }
 
     pub fn cannot_put_message_file_edit(p0: impl std::fmt::Display) -> String {
-        format!("cannot put the message in a file to edit: {p0}")
+        format!("Can't save the message for editing: {p0}")
     }
 
     pub fn edited_settings_invalid(p0: impl std::fmt::Display) -> String {
@@ -1273,15 +1273,15 @@ pub fn warning_codes_not_offered(p0: impl std::fmt::Display) -> String {
     }
 
     pub fn warning_message_no_longer_carries_files() -> String {
-        "the message no longer carries the files it lists".to_string()
+        "The listed attachments are no longer available.".to_string()
     }
 
     pub fn warning_message_carries_no_file_number(p0: impl std::fmt::Display) -> String {
-        format!("the message carries no file number {p0}")
+        format!("Attachment {p0} not found.")
     }
 
     pub fn warning_message_carries_no_part(p0: impl std::fmt::Display) -> String {
-        format!("the message carries no part named {p0}")
+        format!("Message part {p0} not found.")
     }
 
     pub fn inboxctl_save_panel_dismissed() -> String {
@@ -1325,7 +1325,7 @@ pub fn warning_codes_not_offered(p0: impl std::fmt::Display) -> String {
     }
 
     pub fn message_pane_holding_message_being_written() -> String {
-        "the message pane is holding a message being written".to_string()
+        "A draft is open in the message pane.".to_string()
     }
 
     pub fn warning_could_not_save_view_positions(p0: impl std::fmt::Display) -> String {
@@ -1357,7 +1357,7 @@ pub fn warning_codes_not_offered(p0: impl std::fmt::Display) -> String {
     }
 
     pub fn settings_lines_skipped(p0: impl std::fmt::Display, p1: impl std::fmt::Display) -> String {
-        format!("settings {p0} read without what cannot be read, and not rewritten:\n{p1}")
+        format!("Skipped invalid settings in {p0}. The file hasn't changed.\n{p1}")
     }
 
     pub fn settings_file_changed_disk_but_invalid(p0: impl std::fmt::Display) -> String {
@@ -1377,11 +1377,11 @@ pub fn warning_codes_not_offered(p0: impl std::fmt::Display) -> String {
     }
 
     pub fn cannot_look_server_settings_up(p0: impl std::fmt::Display) -> String {
-        format!("cannot look the server settings up: {p0}")
+        format!("Can't look up server settings: {p0}")
     }
 
     pub fn warning_configured_fonts_failed_load_keeping(p0: impl std::fmt::Display) -> String {
-        format!("configured fonts failed to load, keeping current: {p0}")
+        format!("Couldn't load the selected fonts. The current fonts are still in use. {p0}")
     }
 
     pub fn warning_display_rules_not_reloaded(p0: impl std::fmt::Display) -> String {
@@ -1465,7 +1465,7 @@ pub fn warning_codes_not_offered(p0: impl std::fmt::Display) -> String {
     }
 
     pub fn outbox_held(p0: impl std::fmt::Display) -> String {
-        format!("outbox: a message was not sent and is held until sent again: {p0}")
+        format!("Outbox: Couldn't send the message. Send again to retry. {p0}")
     }
 
     pub fn outbox_submission_stopped(p0: impl std::fmt::Display) -> String {
@@ -1481,7 +1481,7 @@ pub fn warning_codes_not_offered(p0: impl std::fmt::Display) -> String {
     }
 
     pub fn compose_no_sent_folder(p0: impl std::fmt::Display) -> String {
-        format!("compose: account {p0} has no sent folder; no copy was kept")
+        format!("Account {p0} has no Sent folder. No copy was saved.")
     }
 
     pub fn compose_sent_copy_failed(p0: impl std::fmt::Display) -> String {
@@ -1513,7 +1513,7 @@ pub fn warning_codes_not_offered(p0: impl std::fmt::Display) -> String {
     }
 
     pub fn folder_list_did_not_follow_change(p0: impl std::fmt::Display) -> String {
-        format!("the folder list did not follow the change: {p0}")
+        format!("Couldn't refresh the folder list: {p0}")
     }
 
     pub fn folder_command_failed(p0: impl std::fmt::Display) -> String {
@@ -1567,7 +1567,7 @@ pub fn warning_codes_not_offered(p0: impl std::fmt::Display) -> String {
     }
 
     pub fn warning_link_not_understood(url: &str) -> String {
-        format!("link {url} names nothing inboxctl opens")
+        format!("inboxctl can't open the link {url}")
     }
 
     pub fn stall_held_window_ms(p0: impl std::fmt::Display, p1: impl std::fmt::Display) -> String {
@@ -1691,7 +1691,7 @@ pub fn warning_codes_not_offered(p0: impl std::fmt::Display) -> String {
     }
 
     pub fn inboxctl_compacting_store_one_time_this() -> String {
-        "compacting the store (one time, this takes a while)".to_string()
+        "Compacting the local database (one-time operation)".to_string()
     }
 
     pub fn inboxctl_building_search_index_one_time() -> String {
@@ -1843,23 +1843,23 @@ pub mod display_rules {
 
 pub mod layout {
     pub fn left_over_at_end_layout(p0: impl std::fmt::Display) -> String {
-        format!("{p0} is left over at the end of the layout")
+        format!("Unexpected {p0} at the end of the layout")
     }
 
     pub fn placed_twice(p0: impl std::fmt::Display) -> String {
-        format!("{p0} is placed twice")
+        format!("{p0} appears twice in the layout")
     }
 
     pub fn no_meaning_layout(p0: impl std::fmt::Display) -> String {
-        format!("`{p0}` has no meaning in a layout")
+        format!("Unknown layout item `{p0}`")
     }
 
     pub fn not_something_pane_gives_way(p0: impl std::fmt::Display) -> String {
-        format!("`{p0}` is not a view a pane gives way to")
+        format!("Unknown view `{p0}` after `?`")
     }
 
     pub fn wants_name_follows(p0: impl std::fmt::Display) -> String {
-        format!("{p0} where `?` wanted a name")
+        format!("Expected a view name after `?`, found {p0}")
     }
 
     pub fn not_pane(p0: impl std::fmt::Display) -> String {
@@ -1867,16 +1867,16 @@ pub mod layout {
     }
 
     pub fn pane_wanted_there(p0: impl std::fmt::Display) -> String {
-        format!("{p0} where a pane was wanted")
+        format!("Expected a pane, found {p0}")
     }
 
-    pub const LAYOUT_PLACES_NO_PANES: &str = "the layout places no panes";
+    pub const LAYOUT_PLACES_NO_PANES: &str = "Add at least one pane to the layout.";
 
-    pub const AT_END_LAYOUT_NAMES_NOTHING: &str = "`?` names nothing";
+    pub const AT_END_LAYOUT_NAMES_NOTHING: &str = "Enter a view name after `?`.";
 
-    pub const NEVER_CLOSED: &str = "a `(` is never closed";
+    pub const NEVER_CLOSED: &str = "Add a closing `)` to the layout.";
 
-    pub const LAYOUT_ENDS_WHERE_PANE_WANTED: &str = "the layout ends where a pane was wanted";
+    pub const LAYOUT_ENDS_WHERE_PANE_WANTED: &str = "Expected a pane at the end of the layout";
 }
 
 pub mod config {
@@ -1934,7 +1934,7 @@ pub mod accounts {
     }
 
     pub fn credential_command_timed_out(p0: impl std::fmt::Display, p1: impl std::fmt::Display) -> String {
-        format!("credential command `{p0}` did not answer within {p1} seconds. Answer its prompt, then try again.")
+        format!("Credential command `{p0}` timed out after {p1} seconds. Respond to the prompt and try again.")
     }
 
     pub fn credential_command_exited_with_2(p0: impl std::fmt::Display, p1: impl std::fmt::Display, p2: impl std::fmt::Display) -> String {
@@ -2006,7 +2006,7 @@ pub mod cli {
         format!("Forgot the token for {p0} ({p1}).")
     }
     pub fn open_this_browser_sign_n(p0: impl std::fmt::Display) -> String {
-        format!("Open this in a browser to sign {p0} in:\n")
+        format!("To sign in as {p0}, open the following link in a browser.\n")
     }
     pub fn tags(p0: impl std::fmt::Display, p1: impl std::fmt::Display) -> String {
         format!("tags of {p0}: {p1}")
@@ -2023,19 +2023,19 @@ pub mod cli {
     }
 
     pub fn no_account_called_configured(p0: impl std::fmt::Debug, p1: impl std::fmt::Display) -> String {
-        format!("no account called {p0:?} (configured: {p1})")
+        format!("Account {p0:?} not found. Configured accounts: {p1}")
     }
 
     pub fn neither_incoming_nor_outgoing(p0: impl std::fmt::Debug) -> String {
-        format!("{p0:?} is neither incoming nor outgoing")
+        format!("Expected incoming or outgoing, found {p0:?}")
     }
 
     pub fn account_authenticates_with_both_halves_not(p0: impl std::fmt::Debug, p1: impl std::fmt::Display) -> String {
-        format!("account {p0:?} authenticates with {p1} on both halves")
+        format!("Account {p0:?} uses {p1} for incoming and outgoing mail.")
     }
 
     pub fn not_signed_run_inboxctl_cli_oauth(p0: impl std::fmt::Display) -> String {
-        format!("not signed in; run `inboxctl-cli oauth login {p0}`")
+        format!("Sign in with `inboxctl-cli oauth login {p0}`.")
     }
 
     pub fn server_s_could_not_reached(p0: impl std::fmt::Display) -> String {
@@ -2051,7 +2051,7 @@ pub mod cli {
     }
 
     pub fn query_references_undefined_list_s(p0: impl std::fmt::Display) -> String {
-        format!("the query names address lists that don't exist: {p0}")
+        format!("Unknown address lists in the query: {p0}")
     }
 
     pub fn invalid_query(p0: impl std::fmt::Display) -> String {
@@ -2088,7 +2088,7 @@ pub mod cli {
         format!("unknown command: {other}")
     }
 
-    pub const WINDOW_REFUSED: &str = "the window refused it";
+    pub const WINDOW_REFUSED: &str = "inboxctl rejected the request";
 
     pub const USAGE_INBOXCTL_CLI_DB_PATH_COMMAND: &str = "usage: inboxctl-cli [--db <path>] <command>";
 
@@ -2098,7 +2098,7 @@ pub mod cli {
 
     pub const INSTEAD_ONE_REMOTE_SOCKET_NAMES: &str = "                    instead of the default";
 
-    pub const SYNC_FETCH_FIRST_ACCOUNT_IMAP_OR: &str = "  sync              fetch the first account (IMAP or JMAP) into the store";
+    pub const SYNC_FETCH_FIRST_ACCOUNT_IMAP_OR: &str = "  sync              sync the first account (IMAP or JMAP) with local storage";
 
     pub const LIST_QUERY_LIST_STORED_MESSAGES_NEWEST: &str = "  list [query]      list stored messages, newest first; the optional query";
 
@@ -2106,13 +2106,13 @@ pub mod cli {
 
     pub const FIELD_GLOB_FIELD_RE_FOLDER_TAG: &str = "                    field:glob, field:/re/, is:, in:Folder, tag:, ...)";
 
-    pub const THREADED_QUERY_SAME_AS_LIST_BUT: &str = "  threaded [query]  same as list, but grouped by conversation thread";
+    pub const THREADED_QUERY_SAME_AS_LIST_BUT: &str = "  threaded [query]  list messages by conversation";
 
     pub const SHOW_ID_SHOW_STORED_MESSAGE: &str = "  show <id>";
 
 pub const CODES_IDS_OR_QUERY: &str = "  codes [<id>...|query] [--explain] [--misses] [--limit <n>]";
 
-pub const CODES_RUN_DETECTOR_OVER_STORED_MAIL: &str = "                    run the verification code detector over stored mail, read-only;\n                    --explain lists every candidate and its score, --misses\n                    only the messages it found no code in";
+pub const CODES_RUN_DETECTOR_OVER_STORED_MAIL: &str = "                    check stored mail for verification codes without changing mail\n                    --explain lists possible codes and their scores\n                    --misses lists only messages with no detected code";
 
 pub const USAGE_INBOXCTL_CLI_CODES: &str = "usage: inboxctl-cli codes [<id>...|query] [--explain] [--misses] [--limit <n>]";
 
@@ -2130,13 +2130,13 @@ pub fn codes_phrase(p0: impl std::fmt::Display) -> String {
     format!("code phrase: \"{p0}\"")
 }
 
-pub const CODES_NO_PHRASE: &str = "no code phrase, so nothing is offered";
+pub const CODES_NO_PHRASE: &str = "No verification code phrase found. No code selected.";
 
 pub fn codes_threshold(p0: impl std::fmt::Display) -> String {
-    format!("offered when exactly one candidate scores {p0} or more")
+    format!("Select a code only if exactly one candidate scores at least {p0}.")
 }
 
-pub const CODES_NO_CANDIDATES: &str = "no code-shaped values";
+pub const CODES_NO_CANDIDATES: &str = "No possible verification codes found.";
 
 pub const REASON_SIX_DIGITS: &str = "six digits";
 pub const REASON_LETTERS_AND_DIGITS: &str = "letters and digits";
@@ -2148,31 +2148,31 @@ pub const REASON_SUBJECT: &str = "in the subject";
 pub const REASON_OWN_LINE: &str = "own line";
 pub const REASON_EMPHASIZED: &str = "set apart in the HTML";
 
-    pub const CLASSIFY_RUN_RULES_FILE_OVER_ALL: &str = "  classify          run the rules file over all stored messages";
+    pub const CLASSIFY_RUN_RULES_FILE_OVER_ALL: &str = "  classify          apply rules to all stored messages";
 
     pub const FOLDERS_LIST_FOLDERS_WITH_MESSAGE_COUNTS: &str = "  folders           list folders with message counts (flat)";
 
     pub const TREE_SHOW_FOLDER_HIERARCHY_WITH_MESSAGE: &str = "  tree              show the folder hierarchy with message counts";
 
-    pub const TAGS_LIST_TAGS_WITH_MESSAGE_COUNTS: &str = "  tags              message counts per tag";
+    pub const TAGS_LIST_TAGS_WITH_MESSAGE_COUNTS: &str = "  tags              show the message count for each tag";
 
-    pub const ADDRESSES_LIST_ADDRESS_BOOK_REAPED_FROM: &str = "  addresses         list the address book (reaped from stored messages)";
+    pub const ADDRESSES_LIST_ADDRESS_BOOK_REAPED_FROM: &str = "  addresses         list addresses collected from stored messages";
 
     pub const ADDRESSES_REAP_REBUILD_ADDRESS_BOOK_FROM: &str = "  addresses reap    rebuild the address book";
 
     pub const ADDRESSES_COLOR_ADDR_RRGGBB: &str = "  addresses color <addr> <#rrggbb|->";
 
-    pub const SET_OR_WITH_CLEAR_ADDRESS_S: &str = "                    set (or with `-` clear) an address's display color";
+    pub const SET_OR_WITH_CLEAR_ADDRESS_S: &str = "                    set the display color for an address or use - to clear it";
 
-    pub const CHECK_ACCOUNT_READ_CONFIGURATION_REPORT_WHAT: &str = "  check [account]   read the configuration and report what each account's";
+    pub const CHECK_ACCOUNT_READ_CONFIGURATION_REPORT_WHAT: &str = "  check [account]   show connection settings for one or all accounts";
 
-    pub const CONNECTION_OPTIONS_AMOUNT_CONNECT_ALSO_DIALS: &str = "                    connection options amount to; --connect also dials them";
+    pub const CONNECTION_OPTIONS_AMOUNT_CONNECT_ALSO_DIALS: &str = "                    use --connect to test the connections";
 
     pub const AUTOCONFIG_ADDRESS: &str = "  autoconfig <address>";
 
-    pub const LOOK_ADDRESS_S_SERVERS_UP_PRINT: &str = "                    look the address's servers up and print the account";
+    pub const LOOK_ADDRESS_S_SERVERS_UP_PRINT: &str = "                    look up mail servers and print the account settings";
 
-    pub const BLOCK_PASTE_INTO_CONFIG_TOML: &str = "                    block to paste into config.toml";
+    pub const BLOCK_PASTE_INTO_CONFIG_TOML: &str = "                    to paste into config.toml";
 
     pub const OAUTH_LOGIN_ACCOUNT_INCOMING_OUTGOING: &str = "  oauth login <account> [incoming|outgoing]";
 
@@ -2180,15 +2180,15 @@ pub const REASON_EMPHASIZED: &str = "set apart in the HTML";
 
     pub const OAUTH_STATUS_ACCOUNT: &str = "  oauth status [account]";
 
-    pub const SAY_WHICH_OAUTH_ACCOUNTS_SIGNED: &str = "                    which accounts have signed in";
+    pub const SAY_WHICH_OAUTH_ACCOUNTS_SIGNED: &str = "                    list signed-in accounts";
 
     pub const OAUTH_LOGOUT_ACCOUNT_INCOMING_OUTGOING: &str = "  oauth logout <account> [incoming|outgoing]";
 
     pub const FORGET_STORED_REFRESH_TOKEN: &str = "                    forget the refresh token";
 
-    pub const REMOTE_COMMANDS_ANSWERED_BY_RUNNING_WINDOW: &str = "remote commands (answered by a running window):";
+    pub const REMOTE_COMMANDS_ANSWERED_BY_RUNNING_WINDOW: &str = "remote commands (require a running inboxctl window):";
 
-    pub const WAIT_UNTIL_WINDOW_ANSWERS_S_UNLESS: &str = "wait until the window answers (30s unless told otherwise)";
+    pub const WAIT_UNTIL_WINDOW_ANSWERS_S_UNLESS: &str = "wait for a response from inboxctl (default timeout is 30 seconds)";
 
     pub const NO_ENABLED_ACCOUNTS_CONFIGURED: &str = "no enabled accounts configured";
 
@@ -2218,7 +2218,7 @@ pub const REASON_EMPHASIZED: &str = "set apart in the HTML";
 
     pub const STORE_SELECTED_WITH_DB_NOT_SYNCHRONIZED: &str = "a store selected with --db is not synchronized";
 
-    pub const STORE_EMPTY_RUN_INBOXCTL_CLI_SYNC: &str = "store is empty — run `inboxctl-cli sync` first";
+    pub const STORE_EMPTY_RUN_INBOXCTL_CLI_SYNC: &str = "No stored messages. Run `inboxctl-cli sync` first.";
 
     pub const NO_MATCHES: &str = "no matches";
 
@@ -2242,11 +2242,11 @@ pub const REASON_EMPHASIZED: &str = "set apart in the HTML";
         format!("permanently deleted {} (server deletes queued)", super::count(deleted, "message", "messages"))
     }
 
-    pub const NO_FOLDERS_RUN_INBOXCTL_CLI_CLASSIFY: &str = "no folders — run `inboxctl-cli classify` first";
+    pub const NO_FOLDERS_RUN_INBOXCTL_CLI_CLASSIFY: &str = "No folders. Run `inboxctl-cli classify` first.";
 
-    pub const NO_TAGS_RUN_INBOXCTL_CLI_CLASSIFY: &str = "no tags — run `inboxctl-cli classify` first";
+    pub const NO_TAGS_RUN_INBOXCTL_CLI_CLASSIFY: &str = "No tags. Run `inboxctl-cli classify` first.";
 
-    pub const ADDRESS_BOOK_EMPTY_RUN_INBOXCTL_CLI: &str = "address book is empty — run `inboxctl-cli addresses reap` first";
+    pub const ADDRESS_BOOK_EMPTY_RUN_INBOXCTL_CLI: &str = "The address book is empty. Run `inboxctl-cli addresses reap` first.";
 
     pub fn reaped_count(count: impl std::fmt::Display) -> String {
         format!("collected {}", super::count(count, "address", "addresses"))
@@ -2299,28 +2299,28 @@ pub mod mcp {
 
     pub const NOT_A_BLOCK: &str = "expected `[[config]]` blocks";
     pub const NOT_A_SECTION: &str = "expected a section of `\"key\" = \"value\"` lines";
-    pub const NOT_A_TIME: &str = "a first use is a time like \"2026-01-31T09:30:00Z\"";
+    pub const NOT_A_TIME: &str = "Enter the first use time in UTC, for example \"2026-01-31T09:30:00Z\".";
 
     pub fn is_text(key: &str) -> String {
-        format!("`{key}` is written in quotes")
+        format!("Enclose the value of `{key}` in quotes.")
     }
 
     pub fn is_true_or_false(key: &str) -> String {
-        format!("`{key}` is true or false")
+        format!("Set `{key}` to true or false.")
     }
 
     pub fn search_does_not_parse(error: impl std::fmt::Display) -> String {
-        format!("the search does not parse: {error}")
+        format!("Invalid search: {error}")
     }
 
-    pub const ATTACHMENTS_NOT_ALLOWED: &str = "The passphrases given do not allow reading this message's attachments.";
-    pub const NO_PASSPHRASE: &str = "Give at least one passphrase. Ask the user for one.";
+    pub const ATTACHMENTS_NOT_ALLOWED: &str = "The supplied passphrases don't grant access to the attachments.";
+    pub const NO_PASSPHRASE: &str = "Ask the user for at least one passphrase.";
     pub const PASSPHRASE_OPENS_NOTHING: &str =
-        "A passphrase given opens nothing: it is wrong, or it expired 30 minutes after its first use. Ask the user for a new one.";
+        "A passphrase is incorrect or expired. Passphrases expire 30 minutes after first use. Ask the user for a new one.";
     pub const NO_INSTALLATION_ID: &str =
-        "This installation has no id to unseal the passphrases with; its cache directory cannot be written.";
+        "Can't read passphrases without an installation ID. Check write access to the cache folder.";
     pub const SEALED_FOR_ANOTHER: &str =
-        "The passphrase file was sealed by another installation and cannot be read. Open `c m` and write the passphrases again.";
+        "Another installation saved the passphrases. Press `c m` and enter the passphrases again.";
 
     pub fn no_such_tool(name: &str) -> String {
         format!("inboxctl has no tool `{name}`")
@@ -2331,7 +2331,7 @@ pub mod mcp {
     }
 
     pub fn list_of_ids(key: &str) -> String {
-        format!("`{key}` is a list of message ids, which are integers")
+        format!("Enter a list of integer message IDs for `{key}`.")
     }
 
     pub fn list_of_objects(key: &str) -> String {
@@ -2340,29 +2340,29 @@ pub mod mcp {
 
 
     pub fn id_or_message_id(key: &str) -> String {
-        format!("`{key}` is a message id or a Message-ID")
+        format!("Enter a message ID or Message-ID header value for `{key}`.")
     }
 
-    pub const NO_TAGS: &str = "Name a tag to add or to remove.";
+    pub const NO_TAGS: &str = "Enter a tag to add or remove.";
     pub const READ_IS_TRUE_OR_FALSE: &str = "`read` is true or false.";
     pub const FLAGGED_IS_TRUE_OR_FALSE: &str = "`flagged` is true or false.";
-    pub const NO_FOLDER: &str = "Name the folder to move to.";
+    pub const NO_FOLDER: &str = "Enter a destination folder.";
 
     pub fn no_folder_in(folder: &str, account: &str) -> String {
-        format!("Account {account} has no folder {folder:?}; nothing was moved. list_folders names its folders.")
+        format!("Folder {folder:?} not found in {account}. No messages moved. Use `list_folders` to see available folders.")
     }
 
-    pub const NO_IDENTITY: &str = "No enabled account has an identity to write as.";
+    pub const NO_IDENTITY: &str = "No enabled account has a sender identity.";
 
     pub fn no_identity_named(wanted: &str) -> String {
-        format!("No identity is named or sends as {wanted:?}. list_identities names them.")
+        format!("No identity matches the name or address {wanted:?}. Use `list_identities` to see available identities.")
     }
 
     pub fn no_account_for_draft(draft_id: &str) -> String {
-        format!("The account draft {draft_id} belongs to is no longer configured; name `from` to move it to another.")
+        format!("The account for draft {draft_id} is no longer configured. Set `from` to move the draft to another account.")
     }
 
-    pub const REPLIES_NEED_THE_WINDOW: &str = "This build has no window, and replies are written by the window's code.";
+    pub const REPLIES_NEED_THE_WINDOW: &str = "Writing replies requires a build of inboxctl with a graphical interface.";
 
     pub fn no_settings_file(name: &str) -> String {
         format!("No settings file is called {name:?}: use \"config\", \"rules\", \"display_rules\" or \"address_list:NAME\".")
@@ -2372,11 +2372,11 @@ pub mod mcp {
         format!("line {line}: not a regular expression")
     }
 
-    pub const NO_DOWNLOADS_FOLDER: &str = "There is no Downloads folder or home directory to save to.";
-    pub const ATTACHMENT_TOO_LARGE: &str = "Larger than 8 MB; call again with `save` to write it to the Downloads folder.";
+    pub const NO_DOWNLOADS_FOLDER: &str = "Can't save the attachment. No Downloads or home folder found.";
+    pub const ATTACHMENT_TOO_LARGE: &str = "The attachment exceeds 8 MB. Try again with `save` to save the file to Downloads.";
 
     pub fn no_topic(name: &str) -> String {
-        format!("No documentation topic is called {name:?}; call read_documentation with no topics to list them.")
+        format!("Unknown help topic {name:?}. Call `read_documentation` without topics to list available topics.")
     }
 
     pub fn no_text_for(name: &str) -> String {
@@ -2384,20 +2384,20 @@ pub mod mcp {
     }
 
     pub const ONE_SOURCE_PER_ATTACHMENT: &str =
-        "Give each attachment exactly one of `path`, `text` or `base64`. Nothing was saved for this draft.";
+        "Draft not saved. Specify exactly one of `path`, `text`, or `base64` for each attachment.";
     pub const ATTACHMENT_NEEDS_A_NAME: &str =
-        "An attachment given as `text` or `base64` needs a `file_name`. Nothing was saved for this draft.";
+        "Draft not saved. Include `file_name` for each `text` or `base64` attachment.";
 
     pub fn path_not_absolute(path: &str) -> String {
-        format!("{path:?} is not a full path. Give the path from the root. Nothing was saved for this draft.")
+        format!("Draft not saved. Use an absolute path instead of {path:?}.")
     }
 
     pub fn cannot_read_file(path: &str, error: impl std::fmt::Display) -> String {
-        format!("Can't read {path:?}: {error}. Nothing was saved for this draft.")
+        format!("Draft not saved. Can't read {path:?}: {error}")
     }
 
     pub fn not_base64(file_name: &str) -> String {
-        format!("The `base64` of {file_name:?} is not base64. Nothing was saved for this draft.")
+        format!("Draft not saved. Enter valid Base64 data for {file_name:?}.")
     }
 }
 

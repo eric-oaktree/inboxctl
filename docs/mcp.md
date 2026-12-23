@@ -135,12 +135,14 @@ replaces it. `edit_drafts` takes files off through `remove_attachments`.
 
 ### Sending
 
-An agent does not send mail. `send_drafts` moves drafts to the MCP Send
-folder, which is in the folder list while drafts wait in it. Read them
-there, edit them with `n e`, and delete the ones that should not go. The
-Send Drafts button, beside the message count, sends every draft in the
-folder. To press it from the keyboard, open the search line with `/`,
-then press Tab and Enter.
+Only you can send mail. When an agent uses `send_drafts`, the drafts
+move to the MCP Send folder. The folder appears when drafts are ready
+for review. Press `n e` to edit a draft. Delete any drafts you don't
+want to send.
+
+To send every draft in the folder, select **Send drafts** next to the
+message count. To use the keyboard, press `/` to open search, then
+press Tab and Enter.
 
 A draft with no recipient, or from an address no account sends as, is not
 moved, and the agent is told why. `edit_drafts` can still change a draft

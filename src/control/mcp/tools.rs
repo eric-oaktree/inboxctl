@@ -259,7 +259,7 @@ pub fn list() -> Value {
         },
         {
             "name": "send_drafts",
-            "description": "Puts drafts named by draft_id in the MCP Send folder, where they wait for the user to look them over and press Send Drafts. Sends nothing by itself. `not_sendable` gives the reason a draft was left where it was. Needs no passphrase.",
+            "description": "Move drafts identified by draft_id to MCP Send for review. Only the user can send them by selecting Send drafts. For each draft that didn't move, `not_sendable` explains why. No passphrase needed.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
