@@ -1899,6 +1899,8 @@ pub mod config {
 }
 
 pub mod accounts {
+    pub const IMAP_SECURITY: &str =
+        "incoming.security: IMAP requires encryption. Set security = \"tls\" or \"start_tls\".";
     pub fn protocol_not_protocol_expected(p0: impl std::fmt::Display, p1: impl std::fmt::Debug, p3: impl std::fmt::Display) -> String {
         format!("{p0}.protocol: {p1:?}, expected {p3}")
     }

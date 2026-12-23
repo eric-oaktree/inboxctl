@@ -148,9 +148,10 @@ impl ServerConfig {
         if self.host.trim().is_empty() {
             return Err(crate::labels::accounts::host_empty(where_));
         }
-        if matches!(self.protocol, Protocol::Imap | Protocol::Jmap)
-            && self.security != ConnectionSecurity::Tls
-        {
+        if self.protocol == Protocol::Imap && self.security == ConnectionSecurity::None {
+            return Err(crate::labels::accounts::IMAP_SECURITY.into());
+        }
+        if self.protocol == Protocol::Jmap && self.security != ConnectionSecurity::Tls {
             return Err(crate::labels::accounts::security_fetched_over_tls_only_set(where_, self.protocol.as_str()));
         }
         match &self.auth {

@@ -78,9 +78,11 @@ pub fn connect_with_control_reporting(
     if server.protocol != Protocol::Imap {
         return Err(format!("unsupported incoming protocol: {:?}", server.protocol).into());
     }
-    if server.security != ConnectionSecurity::Tls {
-        return Err("only TLS connections are supported for now".into());
-    }
+    let start_tls = match server.security {
+        ConnectionSecurity::Tls => false,
+        ConnectionSecurity::StartTls => true,
+        ConnectionSecurity::None => return Err(crate::labels::accounts::IMAP_SECURITY.into()),
+    };
 
     // Settled before the socket is opened: an account whose credentials
     // cannot be produced should say so without holding a connection open
@@ -92,9 +94,16 @@ pub fn connect_with_control_reporting(
     on_stage(SyncStage::Connecting);
     let socket = net::open_socket(&server.host, server.port)?;
     let control = SocketControl { socket: socket.try_clone()? };
-    let stream = net::tls(&server.host, socket)?;
-    let mut client = imap::Client::new(stream);
-    client.read_greeting()?;
+    // STARTTLS upgrades the same session. The server sends only one greeting.
+    let client = if start_tls {
+        let mut client = imap::Client::new(socket);
+        client.read_greeting()?;
+        client.secure(&server.host, &native_tls::TlsConnector::new()?)?
+    } else {
+        let mut client = imap::Client::new(net::tls(&server.host, socket)?);
+        client.read_greeting()?;
+        client
+    };
     on_stage(SyncStage::Authenticating);
     let session = match credential {
         Credential::Password(password) => client

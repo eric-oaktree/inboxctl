@@ -102,9 +102,12 @@ fn pop3_is_fetched_over_an_upgraded_connection_as_well_as_a_secured_one() {
 }
 
 #[test]
-fn imap_without_tls_is_refused_because_the_client_speaks_none() {
+fn imap_accepts_starttls_but_refuses_plaintext() {
     let mut config = server("\"password\"");
+    config.port = 143;
     config.security = ConnectionSecurity::StartTls;
+    assert_eq!(config.validate(ServerRole::Incoming), Ok(()));
+    config.security = ConnectionSecurity::None;
     let error = config.validate(ServerRole::Incoming).expect_err("plain imap");
     assert!(error.contains("security"), "{error}");
 }

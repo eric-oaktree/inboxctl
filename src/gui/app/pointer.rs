@@ -115,7 +115,7 @@ impl App {
             return Ok(());
         }
         if let Some(wizard) = self.sheets.wizard.as_mut() {
-            let action = wizard.click(x, y, window, &metrics);
+            let action = wizard.click(&self.text, x, y, window, &metrics);
             self.take_wizard_action(action);
             return Ok(());
         }

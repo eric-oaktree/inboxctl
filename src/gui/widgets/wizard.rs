@@ -30,7 +30,8 @@ use super::super::draw::{Canvas, Color, Rect};
 use super::super::font::TextRenderer;
 use super::super::keys::KeyPress;
 use super::text_input::{TextInput, TextInputAction};
-use super::{style, UiMetrics};
+use super::{style, CharWidths, Measure, UiMetrics};
+use crate::shared::widgets::wrap::{wrap_each, BreakRule};
 use crate::shared::widgets::focus;
 use crate::shared::widgets::modal::{
     draw_button, draw_modal_frame, draw_modal_header, draw_scrim, modal_rect, ModalWidth,
@@ -399,8 +400,10 @@ struct Layout {
     /// page that issues one. Both are empty where there is no provider to
     /// say anything.
     note: Rect,
+    note_lines: Vec<String>,
     guide: Rect,
     error: Rect,
+    status: Option<(Vec<String>, Color)>,
     back: Rect,
     /// Between the two on the last step, and empty elsewhere.
     test: Rect,
@@ -692,32 +695,6 @@ impl Wizard {
         }
         let preset = self.preset()?;
         Some((preset.note, preset.app_password_url))
-    }
-
-    /// The provider's note, broken into lines that fit `width`.
-    ///
-    /// The break is counted in characters at the average width of this
-    /// face, since the layout has no renderer to measure with and a wrap
-    /// that is one word out is not worth threading one through for.
-    fn note_lines(&self, width: f64, m: &UiMetrics) -> Vec<String> {
-        let Some((note, _)) = self.guidance() else { return Vec::new() };
-        let per_char = (f64::from(m.font_size) * 0.5).max(1.0);
-        let budget = (width / per_char).floor().max(16.0) as usize;
-        let mut lines = Vec::new();
-        let mut line = String::new();
-        for word in note.split_whitespace() {
-            if !line.is_empty() && line.chars().count() + 1 + word.chars().count() > budget {
-                lines.push(std::mem::take(&mut line));
-            }
-            if !line.is_empty() {
-                line.push(' ');
-            }
-            line.push_str(word);
-        }
-        if !line.is_empty() {
-            lines.push(line);
-        }
-        lines
     }
 
     /// The page to open, when the step is showing one.
@@ -1435,20 +1412,32 @@ impl Wizard {
     /// Where everything goes. The frame is padded on every side, the rows
     /// stand apart, and the buttons have a band of their own at the foot,
     /// so the modal reads as a sheet instead of a list with a title.
-    fn layout(&self, window: Rect, m: &UiMetrics) -> Layout {
+    fn layout(&self, text: &dyn Measure, window: Rect, m: &UiMetrics) -> Layout {
         let gutter = (m.pad * 1.5).round();
         let pitch = m.row_height + (5.0 * m.scale).round();
         let button_h = (m.row_height * 1.15).round();
-        let error_h = if self.status().is_some() { m.row_height } else { 0.0 };
         let w = WIDTH.of(window, m);
-        // The note wraps to as many lines as it needs; the link takes one
-        // more under it.
-        let note_lines = self.note_lines(w - 2.0 * gutter, m).len() as f64;
+        let mut widths = CharWidths::new(text, m.font_size);
+        let mut wrap = |message: &str| {
+            let mut lines = Vec::new();
+            for line in message.lines() {
+                wrap_each(line, w - 2.0 * gutter, &mut widths, BreakRule::Whitespace, |range| {
+                    lines.push(line[range].trim_end().to_owned());
+                });
+            }
+            lines
+        };
+        let note_lines = self.guidance().map(|(note, _)| wrap(note)).unwrap_or_default();
+        let note_h = note_lines.len() as f64 * m.line_height;
+        let status = self.status().map(|(message, ink)| (wrap(&message), ink));
+        let error_h = status.as_ref().map_or(0.0, |(lines, _)| {
+            m.row_height + lines.len().saturating_sub(1) as f64 * m.line_height
+        });
         let guidance_h = match self.guidance() {
             None => 0.0,
             Some(_) => {
                 gutter
-                    + note_lines * m.line_height
+                    + note_h
                     + if self.guide_url().is_some() { m.row_height } else { 0.0 }
             }
         };
@@ -1481,7 +1470,7 @@ impl Wizard {
                 x: first_row.x,
                 y: rows_bottom + gutter,
                 w: first_row.w,
-                h: note_lines * m.line_height,
+                h: note_h,
             },
         };
         // The whole line is the link, so a click near the address takes it
@@ -1524,8 +1513,10 @@ impl Wizard {
             field_x,
             field_w,
             note,
+            note_lines,
             guide,
             error,
+            status,
             back,
             test,
             next,
@@ -1548,8 +1539,8 @@ impl Wizard {
     /// A click focuses the row under it, opens a choice row's menu, or
     /// takes a button. Nothing dismisses the wizard by being clicked: what
     /// has been typed into it is worth more than a stray click.
-    pub fn click(&mut self, x: f64, y: f64, window: Rect, m: &UiMetrics) -> WizardAction {
-        let layout = self.layout(window, m);
+    pub fn click(&mut self, text: &dyn Measure, x: f64, y: f64, window: Rect, m: &UiMetrics) -> WizardAction {
+        let layout = self.layout(text, window, m);
         if let Some((index, _)) = self.menu {
             let rect = self.menu_rect(index, &layout, window, m);
             if rect.contains(x, y) {
@@ -1619,7 +1610,7 @@ impl Wizard {
     }
 
     pub fn draw(&self, canvas: &mut Canvas, text: &mut TextRenderer, m: &UiMetrics, window: Rect) {
-        let layout = self.layout(window, m);
+        let layout = self.layout(text, window, m);
         let frame = layout.frame;
         // The window behind goes dark, which is what says the wizard is in
         // front of it and has the keyboard.
@@ -1653,16 +1644,19 @@ impl Wizard {
             Stage::Form => self.draw_rows(canvas, text, m, &layout),
         }
         self.draw_guidance(canvas, text, m, &layout);
-        if let Some((line, ink)) = self.status() {
-            text.draw_text(
-                canvas,
-                &line,
-                layout.error.x,
-                m.baseline_in(layout.error.y, layout.error.h),
-                m.font_size,
-                ink,
-                layout.error,
-            );
+        if let Some((lines, ink)) = &layout.status {
+            let baseline = m.baseline_in(layout.error.y, m.row_height);
+            for (index, line) in lines.iter().enumerate() {
+                text.draw_text(
+                    canvas,
+                    line,
+                    layout.error.x,
+                    baseline + index as f64 * m.line_height,
+                    m.font_size,
+                    *ink,
+                    layout.error,
+                );
+            }
         }
 
         let (back, next) = self.button_labels();
@@ -1699,7 +1693,7 @@ impl Wizard {
         if layout.note.h <= 0.0 {
             return;
         }
-        for (index, line) in self.note_lines(layout.note.w, m).into_iter().enumerate() {
+        for (index, line) in layout.note_lines.iter().enumerate() {
             let row = Rect {
                 y: layout.note.y + index as f64 * m.line_height,
                 h: m.line_height,
@@ -1707,7 +1701,7 @@ impl Wizard {
             };
             text.draw_text(
                 canvas,
-                &line,
+                line,
                 row.x,
                 row.y + m.ascent,
                 m.font_size,
@@ -1976,7 +1970,7 @@ fn is_address(text: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::super::fixtures::{metrics, press};
+    use super::super::fixtures::{metrics, press, Mono};
     use winit::keyboard::Key;
 
     use super::*;
@@ -2323,22 +2317,22 @@ mod tests {
         let mut wizard = Wizard::new();
         wizard.set_value(RowKey::Address, "jane@example.com");
         let m = metrics();
-        let layout = wizard.layout(window(), &m);
+        let layout = wizard.layout(&Mono, window(), &m);
 
         let next = layout.next;
-        wizard.click(next.x + next.w / 2.0, next.y + next.h / 2.0, window(), &m);
+        wizard.click(&Mono, next.x + next.w / 2.0, next.y + next.h / 2.0, window(), &m);
         assert_eq!(wizard.step(), INCOMING, "the button that moves on took the step");
 
-        let layout = wizard.layout(window(), &m);
+        let layout = wizard.layout(&Mono, window(), &m);
         let back = layout.back;
-        wizard.click(back.x + back.w / 2.0, back.y + back.h / 2.0, window(), &m);
+        wizard.click(&Mono, back.x + back.w / 2.0, back.y + back.h / 2.0, window(), &m);
         assert_eq!(wizard.step(), ACCOUNT, "the other one walked it back");
 
         // From the first step that same button leaves the wizard.
-        let layout = wizard.layout(window(), &m);
+        let layout = wizard.layout(&Mono, window(), &m);
         let back = layout.back;
         assert_eq!(
-            wizard.click(back.x + back.w / 2.0, back.y + back.h / 2.0, window(), &m),
+            wizard.click(&Mono, back.x + back.w / 2.0, back.y + back.h / 2.0, window(), &m),
             WizardAction::Cancel
         );
     }
@@ -2349,24 +2343,24 @@ mod tests {
         wizard.set_value(RowKey::Address, "jane@example.com");
         continue_step(&mut wizard);
         let m = metrics();
-        let layout = wizard.layout(window(), &m);
+        let layout = wizard.layout(&Mono, window(), &m);
 
         // The second row of the incoming step is the server name.
         let server = layout.row(1);
-        wizard.click(server.x + 4.0, server.y + server.h / 2.0, window(), &m);
+        wizard.click(&Mono, server.x + 4.0, server.y + server.h / 2.0, window(), &m);
         assert_eq!(wizard.focused_key(), Some(RowKey::IncomingHost));
         assert!(wizard.menu.is_none(), "a text row opens no menu");
 
         // The first is the protocol, and clicking it opens the menu.
         let protocol = layout.row(0);
         let was = wizard.value(RowKey::IncomingProtocol).to_string();
-        wizard.click(protocol.x + 4.0, protocol.y + protocol.h / 2.0, window(), &m);
+        wizard.click(&Mono, protocol.x + 4.0, protocol.y + protocol.h / 2.0, window(), &m);
         assert!(wizard.menu.is_some());
         assert_eq!(wizard.value(RowKey::IncomingProtocol), was, "opening chooses nothing");
 
         // A click on an option in the menu takes it.
         let menu = wizard.menu_rect(wizard.menu.expect("open").0, &layout, window(), &m);
-        wizard.click(menu.x + 4.0, menu.y + m.row_height * 1.5, window(), &m);
+        wizard.click(&Mono, menu.x + 4.0, menu.y + m.row_height * 1.5, window(), &m);
         assert!(wizard.menu.is_none());
         assert_ne!(wizard.value(RowKey::IncomingProtocol), was);
     }
@@ -2376,9 +2370,9 @@ mod tests {
         let mut wizard = Wizard::new();
         wizard.set_value(RowKey::Name, "Personal");
         let m = metrics();
-        let outside = wizard.layout(window(), &m).frame;
+        let outside = wizard.layout(&Mono, window(), &m).frame;
         assert_eq!(
-            wizard.click(outside.x - 20.0, outside.y - 20.0, window(), &m),
+            wizard.click(&Mono, outside.x - 20.0, outside.y - 20.0, window(), &m),
             WizardAction::Pass
         );
         assert_eq!(wizard.value(RowKey::Name), "Personal");
@@ -2390,7 +2384,7 @@ mod tests {
         wizard.set_value(RowKey::Address, "jane@example.com");
         continue_step(&mut wizard);
         let m = metrics();
-        let layout = wizard.layout(window(), &m);
+        let layout = wizard.layout(&Mono, window(), &m);
         let frame = layout.frame;
 
         // Every row stands inside the frame, clear of its edges.
@@ -2586,14 +2580,26 @@ mod tests {
         wizard.focus = Stop::Guide;
         assert_eq!(enter(&mut wizard), WizardAction::OpenGuide(url.to_string()));
 
+        let error = format!("line 353: accounts.Mailbox.org: {}", crate::labels::accounts::IMAP_SECURITY);
+        wizard.report(error.clone());
         let m = metrics();
-        let layout = wizard.layout(window(), &m);
+        let layout = wizard.layout(&Mono, window(), &m);
+        for (source, lines, rect) in [
+            (wizard.guidance().unwrap().0, &layout.note_lines, layout.note),
+            (error.as_str(), &layout.status.as_ref().unwrap().0, layout.error),
+        ] {
+            assert_eq!(lines.join(" "), source);
+            assert!(lines.iter().all(|line| Mono.measure_str(line, m.font_size) <= rect.w));
+            assert!(lines.len() as f64 * m.line_height <= rect.h);
+        }
+        assert!(layout.guide.bottom() <= layout.error.y);
+        assert!(layout.error.bottom() <= layout.back.y);
         assert!(layout.guide.h > 0.0, "the link has a line of its own");
         assert!(layout.note.h > 0.0, "the note has room above it");
         assert!(layout.note.bottom() <= layout.guide.y);
         assert!(layout.guide.bottom() <= layout.back.y, "the link clears the buttons");
         assert_eq!(
-            wizard.click(layout.guide.x + 4.0, layout.guide.y + layout.guide.h / 2.0, window(), &m),
+            wizard.click(&Mono, layout.guide.x + 4.0, layout.guide.y + layout.guide.h / 2.0, window(), &m),
             WizardAction::OpenGuide(url.to_string())
         );
     }
@@ -2614,7 +2620,7 @@ mod tests {
         assert!(!wizard.stops().contains(&Stop::Guide));
 
         let m = metrics();
-        let layout = wizard.layout(window(), &m);
+        let layout = wizard.layout(&Mono, window(), &m);
         assert!(layout.note.h > 0.0, "the reason is on screen");
         assert_eq!(layout.guide.h, 0.0, "no link line");
     }
@@ -2747,11 +2753,11 @@ mod tests {
         assert!(wizard.stops().contains(&Stop::Test));
 
         let m = metrics();
-        assert!(wizard.layout(window(), &m).test.w > 0.0);
+        assert!(wizard.layout(&Mono, window(), &m).test.w > 0.0);
 
         tap(&mut wizard, NamedKey::Escape);
         assert!(!wizard.stops().contains(&Stop::Test));
-        assert_eq!(wizard.layout(window(), &m).test.w, 0.0);
+        assert_eq!(wizard.layout(&Mono, window(), &m).test.w, 0.0);
     }
 
     #[test]
@@ -2782,7 +2788,7 @@ mod tests {
         let m = metrics();
 
         let roomy = window();
-        let layout = wizard.layout(roomy, &m);
+        let layout = wizard.layout(&Mono, roomy, &m);
         let below = wizard.menu_rect(2, &layout, roomy, &m);
         assert!(below.y >= layout.field(0).bottom(), "there was room below");
 
@@ -2790,9 +2796,9 @@ mod tests {
         // window shorter than the frame puts the frame at the top, so the
         // rows are at the same height whatever height is chosen here.
         let options = wizard.options_of(2).len() as f64;
-        let probe = wizard.layout(Rect { h: 1.0, ..roomy }, &m);
+        let probe = wizard.layout(&Mono, Rect { h: 1.0, ..roomy }, &m);
         let tight = Rect { h: probe.field(0).bottom() + options * m.row_height - 1.0, ..roomy };
-        let layout = wizard.layout(tight, &m);
+        let layout = wizard.layout(&Mono, tight, &m);
         let field = layout.field(0);
         assert!(
             field.bottom() + options * m.row_height > tight.bottom(),
