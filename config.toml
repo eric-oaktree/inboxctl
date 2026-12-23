@@ -273,6 +273,14 @@ bug_report = "B"
 ##: `*` matches any sequence (including `/`); `?` matches one character.
 #: ignored_folders = ["Spam", "Trash", "Archive/Old*"]
 
+##: How many days of mail history synchronization pulls from the server.
+##: Mail older than this is never fetched by the backfill pass, so a new
+##: account only downloads the last N days instead of every message it has
+##: ever kept. A folder's newest messages still fill the message list.
+##: Mail already in the store is left alone. Unset walks back to the first
+##: message in every folder.
+#: history_days = 365
+
 ##: Hide matching folders from the list while keeping their mail synchronized
 ##: and searchable. Uses the same globs as ignored_folders.
 #: [accounts.ui]

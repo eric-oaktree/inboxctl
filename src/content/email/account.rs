@@ -25,6 +25,11 @@ pub struct Account {
     /// nor shown. `*` matches any sequence and `?` matches one character.
     #[serde(default)]
     pub ignored_folders: Vec<String>,
+    /// How many days of mail history synchronization pulls. Mail older than
+    /// this is never fetched by the backfill pass; `None` walks back to the
+    /// first message in every folder.
+    #[serde(default, alias = "history-days")]
+    pub history_days: Option<u32>,
     #[serde(default = "default_true")]
     pub enabled: bool,
     /// Whether a downloaded message stays in the POP3 mailbox. Leaving it
@@ -143,6 +148,12 @@ impl Account {
     pub fn take_folder_choices(&mut self, hidden: &[String], ignored: &[String]) {
         self.chosen_hidden_folders = hidden.to_vec();
         self.chosen_ignored_folders = ignored.to_vec();
+    }
+
+    /// The oldest date synchronization may pull from the server, given
+    /// `today`, or `None` when history is unlimited.
+    pub fn history_since(&self, today: chrono::NaiveDate) -> Option<chrono::NaiveDate> {
+        self.history_days.map(|days| today - chrono::Duration::days(i64::from(days)))
     }
 
     /// The role of a discovered folder. `ignored_folders` wins over
@@ -320,6 +331,20 @@ mod tests {
     fn a_sent_copy_is_made_unless_the_account_says_otherwise() {
         assert!(account("").copy_to_sent);
         assert!(!account("copy_to_sent = false").copy_to_sent);
+    }
+
+    #[test]
+    fn history_is_unlimited_until_the_account_sets_a_window() {
+        let today = chrono::NaiveDate::from_ymd_opt(2026, 12, 22).unwrap();
+        assert_eq!(account("").history_since(today), None);
+        assert_eq!(
+            account("history_days = 365").history_since(today),
+            Some(chrono::NaiveDate::from_ymd_opt(2025, 12, 22).unwrap())
+        );
+        assert_eq!(
+            account("history_days = 30").history_since(today),
+            Some(chrono::NaiveDate::from_ymd_opt(2026, 11, 22).unwrap())
+        );
     }
 
     #[test]

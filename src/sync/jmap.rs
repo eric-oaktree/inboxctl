@@ -116,7 +116,9 @@ pub fn sync_account(
 
 /// Enumerates every kept mailbox and downloads messages not yet stored. The
 /// state token is taken before enumeration, so anything that changes during
-/// the download is replayed by the next `Email/changes` pass.
+/// the download is replayed by the next `Email/changes` pass. When the
+/// account sets `history_days`, the query skips mail received before that
+/// cutoff.
 fn sync_initial(
     store: &mut EmailStore,
     account: &Account,
@@ -130,6 +132,11 @@ fn sync_initial(
     summary.full = true;
     crate::debug_log!("{}", crate::labels::diagnostics::initial_jmap_sync_mailbox_es(mailbox_count));
 
+    let after = account.history_days.map(|days| {
+        let cutoff = chrono::Utc::now() - chrono::Duration::days(i64::from(days));
+        cutoff.format("%Y-%m-%dT%H:%M:%SZ").to_string()
+    });
+
     let mut ordered: Vec<_> = map.path_by_id.iter().collect();
     ordered.sort_by(|(left_id, left), (right_id, right)| {
         let inbox = |id: &str| map.inbox_id.as_deref() == Some(id);
@@ -141,7 +148,7 @@ fn sync_initial(
     for (mailbox_id, path) in ordered {
         let mut position = 0;
         loop {
-            let page = client.query_mailbox(mailbox_id, position)?;
+            let page = client.query_mailbox(mailbox_id, position, after.as_deref())?;
             if page.is_empty() {
                 break;
             }

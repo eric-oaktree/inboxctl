@@ -356,6 +356,7 @@ One block per account.
 | `enabled`         | boolean          | `true`     | `false` leaves the account configured but unsynchronized. |
 | `aliases`         | array of strings | `[]`       | Further addresses this account may send as. |
 | `ignored_folders` | array of globs   | `[]`       | Folders neither synchronized nor listed. Still move targets, and mail that ends up in one is filed, tagged and counted by no rule. |
+| `history_days`    | integer          | unset      | Pull only the last N days of mail. The backfill pass (IMAP) and the initial mailbox query (JMAP) never fetch anything older; a folder's newest messages still fill the list, and mail already in the store is left alone. Unset walks back to the first message in every folder. |
 | `copy_to_sent`    | boolean          | `true`     | Puts a copy of each message sent from the account into its Sent folder: the one the server flags `\Sent`, or the one named like it. `false` for a server that files sent mail itself, as Gmail does. IMAP accounts only. |
 | `incoming`        | table            | required   | |
 | `outgoing`        | table            | required   | |
@@ -380,6 +381,7 @@ name = "Personal"
 email_address = "jane@example.com"
 aliases = ["jane+lists@example.com"]
 ignored_folders = ["Spam", "Archive/Old*"]
+history_days = 365
 
 [accounts.ui]
 hidden_folders = ["[Gmail]/All Mail"]
