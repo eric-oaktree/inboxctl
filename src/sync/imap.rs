@@ -89,8 +89,9 @@ pub fn fetch_new_on_session(
     folder: &str,
     known: Option<SyncState>,
     scope: SyncScope,
+    backfill_since: Option<chrono::NaiveDate>,
 ) -> Result<SyncFetch, Box<dyn Error>> {
-    fetch_new_on_session_with_progress(session, folder, known, scope, &mut |_, _| Ok(()))
+    fetch_new_on_session_with_progress(session, folder, known, scope, backfill_since, &mut |_, _| Ok(()))
 }
 
 /// Fetches a mailbox and exposes each downloaded batch as soon as it arrives.
@@ -101,10 +102,11 @@ pub fn fetch_new_on_session_with_progress(
     folder: &str,
     known: Option<SyncState>,
     scope: SyncScope,
+    backfill_since: Option<chrono::NaiveDate>,
     on_batch: &mut OnBatch,
 ) -> Result<SyncFetch, Box<dyn Error>> {
     fetch_new_on_session_with_progress_condstore(
-        session, folder, known, false, None, scope, on_batch,
+        session, folder, known, false, None, scope, backfill_since, on_batch,
     )
 }
 
@@ -117,6 +119,7 @@ pub fn fetch_new_on_session_with_progress_condstore(
     condstore: bool,
     changed_since: Option<u64>,
     scope: SyncScope,
+    backfill_since: Option<chrono::NaiveDate>,
     on_batch: &mut OnBatch,
 ) -> Result<SyncFetch, Box<dyn Error>> {
     let mailbox = session.select(folder)?;
@@ -151,7 +154,7 @@ pub fn fetch_new_on_session_with_progress_condstore(
         // rest of the folder to the backfill pass.
         (SyncScope::Latest, None) => fetch_first_window(session, total, uidvalidity, on_batch)?,
         (SyncScope::Backfill, Some(state)) => {
-            fetch_below_window(session, state.min_uid, uidvalidity, on_batch)?
+            fetch_below_window(session, state.min_uid, uidvalidity, backfill_since, on_batch)?
         }
         // A folder the latest pass has not seeded yet has no window to walk
         // down from. One of its passes will, and this one comes back later.
@@ -286,10 +289,11 @@ fn fetch_below_window(
     session: &mut ImapSession,
     min_uid: u32,
     uidvalidity: u32,
+    since: Option<chrono::NaiveDate>,
     on_batch: &mut OnBatch,
 ) -> Result<SyncFetch, Box<dyn Error>> {
     let mut missing = Vec::new();
-    if let Some(query) = below_window_query(min_uid) {
+    if let Some(query) = below_window_query(min_uid, since) {
         missing.extend(
             session
                 .uid_search(query)?
@@ -345,8 +349,18 @@ fn above_window_query(max_uid: u32) -> Option<String> {
 
 /// The search that finds mail below the store's window, or `None` where the
 /// window already reaches the first UID a server can assign.
-fn below_window_query(min_uid: u32) -> Option<String> {
-    (min_uid > 1).then(|| format!("UID 1:{}", min_uid - 1))
+///
+/// `since` bounds the walk to a history window: the server only names
+/// messages whose internal date is on or after it, so the backfill stops at
+/// the cutoff instead of walking down to the folder's first message.
+fn below_window_query(min_uid: u32, since: Option<chrono::NaiveDate>) -> Option<String> {
+    (min_uid > 1).then(|| {
+        let range = format!("UID 1:{}", min_uid - 1);
+        match since {
+            Some(date) => format!("{range} SINCE {}", date.format("%d-%b-%Y")),
+            None => range,
+        }
+    })
 }
 
 #[cfg(test)]
@@ -355,17 +369,19 @@ mod tests {
         above_window_query, backfill_stride, below_window_query, newest_first_chunks, SyncState,
         BACKFILL_STRIDE, FETCH_CHUNK, LATEST_FIRST_WINDOW,
     };
+    use chrono::NaiveDate;
 
     #[test]
     fn the_two_passes_search_opposite_sides_of_the_stored_window() {
         assert_eq!(above_window_query(66_994).as_deref(), Some("UID 66995:*"));
-        assert_eq!(below_window_query(65_495).as_deref(), Some("UID 1:65494"));
+        assert_eq!(below_window_query(65_495, None).as_deref(), Some("UID 1:65494"));
     }
 
     #[test]
     fn a_window_reaching_an_end_of_the_uid_range_searches_past_it_for_nothing() {
         // Nothing is below UID 1, and nothing above the largest UID there is.
-        assert_eq!(below_window_query(1), None);
+        assert_eq!(below_window_query(1, None), None);
+        assert_eq!(below_window_query(1, Some(NaiveDate::from_ymd_opt(2025, 12, 22).unwrap())), None);
         assert_eq!(above_window_query(u32::MAX), None);
     }
 
@@ -455,7 +471,25 @@ mod tests {
         let stored = crate::store::StoredSyncState { uidvalidity: 7, min_uid: 120, max_uid: 980 };
         let state = SyncState::from(stored);
         assert_eq!(above_window_query(state.max_uid).as_deref(), Some("UID 981:*"));
-        assert_eq!(below_window_query(state.min_uid).as_deref(), Some("UID 1:119"));
+        assert_eq!(below_window_query(state.min_uid, None).as_deref(), Some("UID 1:119"));
         assert_eq!(state.uidvalidity, 7);
+    }
+
+    /// A history window turns the backfill search into one bounded by date:
+    /// the server leaves out mail older than the cutoff, so the walk stops
+    /// there without the client knowing where the first message is.
+    #[test]
+    fn a_history_window_bounds_the_backfill_search_to_a_date() {
+        let cutoff = NaiveDate::from_ymd_opt(2025, 12, 22).unwrap();
+        assert_eq!(
+            below_window_query(120, Some(cutoff)).as_deref(),
+            Some("UID 1:119 SINCE 22-Dec-2025")
+        );
+        // A one-digit day is zero-padded so the date is always two digits.
+        let early = NaiveDate::from_ymd_opt(2025, 1, 5).unwrap();
+        assert_eq!(
+            below_window_query(2, Some(early)).as_deref(),
+            Some("UID 1:1 SINCE 05-Jan-2025")
+        );
     }
 }

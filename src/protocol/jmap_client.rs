@@ -246,12 +246,18 @@ impl JmapClient {
         &self,
         mailbox_id: &str,
         position: usize,
+        after: Option<&str>,
     ) -> Result<Vec<String>, Box<dyn Error>> {
+        let mut filter = json!({ "inMailbox": mailbox_id });
+        if let Some(after) = after {
+            // RFC 8620 `after`: messages received on or after the UTCDate.
+            filter["after"] = json!(after);
+        }
         let arguments = self.call(
             "Email/query",
             json!({
                 "accountId": self.account,
-                "filter": { "inMailbox": mailbox_id },
+                "filter": filter,
                 "sort": [{ "property": "receivedAt", "isAscending": false }],
                 "position": position,
                 "limit": QUERY_CHUNK,

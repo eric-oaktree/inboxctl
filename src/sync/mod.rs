@@ -542,6 +542,7 @@ fn backfill_folder(
     }
 
     let mut downloaded = 0;
+    let since = account.history_since(chrono::Local::now().date_naive());
     crate::sync::imap::fetch_new_on_session_with_progress_condstore(
         session,
         folder,
@@ -549,6 +550,7 @@ fn backfill_folder(
         false,
         None,
         SyncScope::Backfill,
+        since,
         &mut |uidvalidity, batch| {
             downloaded += commit_batch(store, account, folder, uidvalidity, batch)?;
             on_progress(SyncSummary {
@@ -609,6 +611,7 @@ fn sync_folder_latest(
         supports_condstore,
         changed_since,
         SyncScope::Latest,
+        None,
         &mut |uidvalidity, batch| {
             downloaded += commit_batch(store, account, folder, uidvalidity, batch)?;
             on_progress(SyncSummary {
